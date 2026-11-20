@@ -1,0 +1,41 @@
+# .NET / Visual Studio
+**/bin/
+**/obj/
+.vs/
+.vscode/*.log
+*.user
+*.suo
+*.rsuser
+*.userosscache
+*.sln.docstates
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+artifacts/
+# Runtime
+logs/
+*.log
+# Local configuration and secrets
+appsettings.Local.json
+appsettings.*.local.json
+.env
+.env.*
+!.env.example
+**/secrets.json
+# Generated uploads (preserve directory via .gitkeep)
+wwwroot/uploads/**
+!wwwroot/uploads/.gitkeep
+# SQL Server backups, local databases
+*.bak
+*.bacpac
+*.mdf
+*.ldf
+# OS
+.DS_Store
+Thumbs.db
+# NuGet
+*.nupkg
+packages/
+# Rider
+.idea/

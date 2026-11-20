@@ -1,0 +1,16 @@
+@model EcoCircular.Web.Models.ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<section class="container py-5">
+    <div class="alert alert-warning border-0 rounded-3 p-4">
+        <h1 class="h3">No pudimos procesar tu solicitud</h1>
+        <p class="mb-3">Ocurrió un problema inesperado. Podés intentar nuevamente o volver al inicio.</p>
+        @if (Model?.ShowRequestId == true)
+        {
+            <p class="small text-muted">Identificador de solicitud: <code>@Model.RequestId</code></p>
+        }
+        <a asp-controller="Home" asp-action="Index" class="btn btn-success">Volver al inicio</a>
+    </div>
+</section>
