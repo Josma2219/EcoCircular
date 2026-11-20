@@ -1,0 +1,1 @@
+@media print {nav,footer,button,.btn,.navbar,.sidebar,.bandera {display:none!important;} body{background:white!important;color:black!important;} .card,.shadow-sm{box-shadow:none!important;border:1px solid #ddd!important;} canvas{max-height:260px;} section{padding:0!important;}}

@@ -28,7 +28,7 @@
                     <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-baseline">
                             <label class="form-label" for="loginPass">Contraseña</label>
-                            <a href="#" class="small fw-semibold" data-prototype-click>¿Olvidaste tu contraseña?</a>
+                            <span class="small text-muted">Contactá al administrador si necesitás recuperar el acceso.</span>
                         </div>
                         <div class="input-icon">
                             <i class="bi bi-lock"></i>
@@ -37,10 +37,7 @@
                         </div>
                     </div>
 
-                    <div class="form-check mb-4">
-                        <input class="form-check-input" type="checkbox" id="loginRemember" />
-                        <label class="form-check-label" for="loginRemember">Mantener la sesión iniciada</label>
-                    </div>
+
 
                     <div class="alert alert-danger py-2 small d-none" id="loginError" role="alert">Escribí tu correo y tu contraseña para ingresar.</div>
 
@@ -48,15 +45,6 @@
 
                     <div class="auth-sep">o</div>
                     <p class="text-center mb-0">¿No tenés cuenta? <a href="/Cuenta/Registro" class="fw-semibold">Crear cuenta</a></p>
-
-                    <div class="demo-box">
-                        <strong>Acceso de prueba (temporal).</strong> Mientras no exista el backend, el panel se elige según el correo:
-                        <div class="d-flex flex-wrap gap-2">
-                            <button type="button" data-demo="ciudadano@ecocircular.cr">Ciudadano</button>
-                            <button type="button" data-demo="coop@ecocircular.cr">Cooperativa</button>
-                            <button type="button" data-demo="admin@ecocircular.cr">Administración</button>
-                        </div>
-                    </div>
                 </form>
             </div>
         </div>
@@ -65,29 +53,16 @@
 
 @section Scripts {
 <script>
-    (() => {
-        const form = document.getElementById('loginForm');
-        if (!form) return;
-        const email = document.getElementById('loginEmail');
-        const pass = document.getElementById('loginPass');
-        const error = document.getElementById('loginError');
-
-        // Botones de acceso de prueba: llenan el formulario
-        form.querySelectorAll('[data-demo]').forEach(b => b.addEventListener('click', () => {
-            email.value = b.dataset.demo;
-            pass.value = 'demo1234';
-            error.classList.add('d-none');
-        }));
-
-        // TEMPORAL: elige el panel según el correo. Cuando exista el backend,
-        // el servidor valida las credenciales y redirige según el rol del usuario.
-        form.addEventListener('submit', e => {
-            e.preventDefault();
-            if (!email.value.trim() || !pass.value) { error.classList.remove('d-none'); return; }
-            const v = email.value.toLowerCase();
-            const destino = v.includes('admin') ? '/Administracion' : v.includes('coop') ? '/PanelCooperativa' : '/Usuario';
-            window.location.href = destino;
-        });
-    })();
+(() => {
+ const form=document.getElementById('loginForm'), error=document.getElementById('loginError');
+ form.addEventListener('submit',async e=>{
+  e.preventDefault(); if(!form.reportValidity()) return;
+  const button=form.querySelector('[type=submit]');button.disabled=true;
+  try{
+   const result=await EcoApi.request('seguridad/ingresar','POST',{correo:document.getElementById('loginEmail').value.trim(),contrasena:document.getElementById('loginPass').value});
+   location.assign(result.rol==='Administrador'?'/Administracion':result.rol==='Cooperativa'?'/PanelCooperativa':'/Usuario');
+  }catch(ex){EcoApi.alert(error,ex.message);}finally{button.disabled=false;}
+ });
+})();
 </script>
 }

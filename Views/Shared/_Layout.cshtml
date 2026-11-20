@@ -3,7 +3,7 @@
     var subtitle = ViewData["Subtitle"] as string;
     var path = Context.Request.Path;
 
-    // Rol del panel según la ruta (solo visual; se protegerá por rol al implementar autenticación)
+    // El panel se deriva del rol autenticado, no del correo o de rutas de ejemplo.
     string? role = null;
     if (path.StartsWithSegments("/Administracion")) { role = "admin"; }
     else if (path.StartsWithSegments("/PanelCooperativa")) { role = "cooperativa"; }
@@ -57,8 +57,9 @@
         _ => Array.Empty<(string Text, string? Href, string Icon)>()
     };
 
+    if (role == "admin" && !User.IsInRole("Administrador") || role == "cooperativa" && !User.IsInRole("Cooperativa")) role = null;
     var roleName = role switch { "admin" => "Administrador", "cooperativa" => "Cooperativa", _ => "Ciudadano" };
-    var roleUser = role switch { "admin" => "Administración", "cooperativa" => "Cooperativa de ejemplo", _ => "Usuario de ejemplo" };
+    var roleUser = User.Identity?.Name ?? "Visitante";
     var helpTitle = role switch { "admin" => "Auditoría", "cooperativa" => "Registrar una entrega", _ => "¿Dónde reciclo esto?" };
     var helpText = role switch { "admin" => "Todos los cambios de catálogos quedan registrados.", "cooperativa" => "Usá \"Entrega directa\" cuando alguien llega al centro sin solicitud.", _ => "Buscá por material en el mapa de centros." };
     var rootPaths = new[] { "/Administracion", "/PanelCooperativa", "/Usuario", "/Publicaciones" };
@@ -91,6 +92,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
     <link href="~/css/site.css" rel="stylesheet" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/eco-print.css" asp-append-version="true"/>
 </head>
 <body class="@(role != null ? "role-" + role : "public")">
 
@@ -161,7 +163,12 @@ else
                         <li class="nav-item"><a class="nav-link @Active("/Estadisticas", publicExact)" href="/Estadisticas">Impacto</a></li>
                     </ul>
                     <div class="d-flex flex-wrap gap-2 align-items-center">
-                        <a class="btn btn-link-eco me-2" href="/Cuenta/Ingresar">Ingresar</a>
+                        @if (User.Identity?.IsAuthenticated == true) {
+                            <a class="btn btn-link-eco me-2" href="/Cuenta/Perfil">Mi perfil</a>
+                            <form id="logoutForm" class="d-inline"><button class="btn btn-outline-secondary" type="submit">Salir</button></form>
+                        } else {
+                            <a class="btn btn-link-eco me-2" href="/Cuenta/Ingresar">Ingresar</a>
+                        }
                         <a class="btn btn-eco" href="/Publicaciones/Crear"><i class="bi bi-plus-lg me-1"></i>Publicar material</a>
                     </div>
                 </div>
@@ -184,7 +191,7 @@ else
                 <div class="col-6 col-lg-2"><h6>Reciclar</h6><a href="/CentrosAcopio/Mapa">Mapa de centros</a><a href="/Publicaciones">Materiales</a><a href="/Recolecciones/Solicitar">Solicitar recolección</a></div>
                 <div class="col-6 col-lg-2"><h6>Comunidad</h6><a href="/Cooperativas">Cooperativas</a><a href="/Estadisticas">Impacto</a></div>
                 <div class="col-6 col-lg-2"><h6>Cuenta</h6><a href="/Cuenta/Ingresar">Ingresar</a><a href="/Cuenta/Registro">Crear cuenta</a></div>
-                <div class="col-6 col-lg-2"><h6>Espacios (vista previa)</h6><a href="/Usuario">Ciudadano</a><a href="/PanelCooperativa">Cooperativa</a><a href="/Administracion">Administración</a></div>
+                
             </div>
         </div>
     </footer>
@@ -200,6 +207,9 @@ else
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/ecocircular-api.js" asp-append-version="true"></script>
+<script>document.getElementById("logoutForm")?.addEventListener("submit", async e => {e.preventDefault();try {await EcoApi.request("seguridad/salir","POST");location.href="/";}catch(err){alert(err.message);}});</script>
+<script src="~/js/eco-modulos.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

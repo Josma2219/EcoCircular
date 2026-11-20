@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 namespace EcoCircular.Web.Controllers;
+[Authorize(Roles="Cooperativa")]
 public class PanelCooperativaController : Controller {
     [HttpGet] public IActionResult Index(int? id) { ViewData["Title"] = "Panel de cooperativa"; return View(); }
     [HttpGet] public IActionResult MiOrganizacion(int? id) { ViewData["Title"] = "Mi cooperativa"; return View(); }

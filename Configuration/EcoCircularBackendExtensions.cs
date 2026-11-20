@@ -17,6 +17,9 @@ public static class EcoCircularBackendExtensions
         services.AddScoped<IntercambioService>();
         services.AddScoped<ImagenPublicacionService>();
         services.AddScoped<ContactoIntercambioService>();
+        services.AddScoped<OrganizacionesService>();
+        services.AddScoped<RecoleccionesService>();
+        services.AddScoped<ImpactoService>();
         services.AddAntiforgery(options => { options.HeaderName = "X-CSRF-TOKEN"; });
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>

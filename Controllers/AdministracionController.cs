@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 namespace EcoCircular.Web.Controllers;
+[Authorize(Roles="Administrador")]
 public class AdministracionController : Controller {
     [HttpGet] public IActionResult Index(int? id) { ViewData["Title"] = "Resumen administrativo"; return View(); }
     [HttpGet] public IActionResult Usuarios(int? id) { ViewData["Title"] = "Gestión de usuarios"; return View(); }

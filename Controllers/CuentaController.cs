@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 namespace EcoCircular.Web.Controllers;
-public class CuentaController : Controller {
-    [HttpGet] public IActionResult Ingresar(int? id) { ViewData["Title"] = "Iniciar sesión"; return View(); }
-    [HttpGet] public IActionResult Registro(int? id) { ViewData["Title"] = "Crear una cuenta"; return View(); }
-    [HttpGet] public IActionResult Perfil(int? id) { ViewData["Title"] = "Mi perfil"; return View(); }
-    [HttpGet] public IActionResult CambiarContrasena(int? id) { ViewData["Title"] = "Cambiar contraseña"; return View(); }
+public class CuentaController : Controller
+{
+    [AllowAnonymous, HttpGet] public IActionResult Ingresar() => User.Identity?.IsAuthenticated == true ? RedirectToAction("Index", User.IsInRole("Administrador") ? "Administracion" : User.IsInRole("Cooperativa") ? "PanelCooperativa" : "Usuario") : View();
+    [AllowAnonymous, HttpGet] public IActionResult Registro() => User.Identity?.IsAuthenticated == true ? RedirectToAction("Index", "Usuario") : View();
+    [Authorize, HttpGet] public IActionResult Perfil() => View();
+    [Authorize, HttpGet] public IActionResult CambiarContrasena() => View();
 }

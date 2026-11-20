@@ -13,35 +13,16 @@
                 </ul>
             </div>
             <div class="col-lg-6 offset-lg-1">
-                <form class="auth-card glass" id="registerForm" data-prototype-form>
+                <form class="auth-card glass" id="registerForm">
                     <h2>Crear una cuenta</h2>
-                    <p class="text-secondary mb-4">Elegí el tipo de cuenta y completá tus datos.</p>
-
-                    <fieldset class="role-pick">
-                        <legend class="visually-hidden">Tipo de cuenta</legend>
-                        <div>
-                            <input type="radio" name="tipoCuenta" id="tipoPersona" value="persona" checked />
-                            <label for="tipoPersona"><i class="bi bi-person"></i><span>Persona<small>Ciudadano u hogar</small></span></label>
-                        </div>
-                        <div>
-                            <input type="radio" name="tipoCuenta" id="tipoCoop" value="cooperativa" />
-                            <label for="tipoCoop"><i class="bi bi-people"></i><span>Cooperativa<small>Organización de reciclaje</small></span></label>
-                        </div>
-                    </fieldset>
+                    <p class="text-secondary mb-4">El registro público crea una cuenta Ciudadano. Las cooperativas son vinculadas por el administrador.</p>
 
                     <div class="row g-3">
-                        <div class="col-12 d-none" data-solo-coop>
-                            <label class="form-label" for="regOrg">Nombre de la organización</label>
-                            <div class="input-icon"><i class="bi bi-building"></i><input class="form-control" id="regOrg" placeholder="Cooperativa de Reciclaje del Sur" /></div>
-                        </div>
-                        <div class="col-md-6 d-none" data-solo-coop>
-                            <label class="form-label" for="regCedula">Cédula jurídica</label>
-                            <div class="input-icon"><i class="bi bi-card-text"></i><input class="form-control" id="regCedula" placeholder="3-004-000000" /></div>
-                        </div>
                         <div class="col-md-6">
-                            <label class="form-label" for="regNombre" data-label-nombre>Nombre completo</label>
-                            <div class="input-icon"><i class="bi bi-person"></i><input class="form-control" id="regNombre" placeholder="Nombre y apellidos" autocomplete="name" /></div>
+                            <label class="form-label" for="regNombre">Nombre</label>
+                            <div class="input-icon"><i class="bi bi-person"></i><input class="form-control" id="regNombre" placeholder="Nombre" autocomplete="name" /></div>
                         </div>
+                        <div class="col-md-6"><label class="form-label" for="regApellidos">Apellidos</label><input class="form-control" id="regApellidos" required maxlength="120" /></div>
                         <div class="col-md-6">
                             <label class="form-label" for="regEmail">Correo electrónico</label>
                             <div class="input-icon"><i class="bi bi-envelope"></i><input type="email" class="form-control" id="regEmail" placeholder="nombre@correo.com" autocomplete="email" /></div>
@@ -58,6 +39,8 @@
                                 </select>
                             </div>
                         </div>
+                        <div class="col-md-6"><label class="form-label" for="regCanton">Cantón</label><input class="form-control" id="regCanton" required maxlength="80" /></div>
+                        <div class="col-md-6"><label class="form-label" for="regDistrito">Distrito</label><input class="form-control" id="regDistrito" required maxlength="80" /></div>
                         <div class="col-md-6">
                             <label class="form-label" for="regPass">Contraseña</label>
                             <div class="input-icon"><i class="bi bi-lock"></i><input type="password" class="form-control" id="regPass" placeholder="Mínimo 8 caracteres" autocomplete="new-password" /><button type="button" class="toggle-pass" data-toggle-pass="regPass" aria-label="Mostrar contraseña"><i class="bi bi-eye"></i></button></div>
@@ -74,6 +57,7 @@
                         </div>
                     </div>
 
+                    <div class="alert alert-danger d-none mt-3" id="registerMsg" role="alert"></div>
                     <button type="submit" class="btn btn-eco btn-lg w-100 mt-4">Crear cuenta</button>
                     <p class="text-center mt-3 mb-0">¿Ya tenés cuenta? <a href="/Cuenta/Ingresar" class="fw-semibold">Iniciar sesión</a></p>
                 </form>
@@ -84,15 +68,19 @@
 
 @section Scripts {
 <script>
-    (() => {
-        // Muestra los campos de organización solo para cooperativas
-        const coopFields = document.querySelectorAll('[data-solo-coop]');
-        const nombre = document.querySelector('[data-label-nombre]');
-        document.querySelectorAll('input[name="tipoCuenta"]').forEach(r => r.addEventListener('change', () => {
-            const coop = document.getElementById('tipoCoop').checked;
-            coopFields.forEach(f => f.classList.toggle('d-none', !coop));
-            if (nombre) nombre.textContent = coop ? 'Nombre de la persona encargada' : 'Nombre completo';
-        }));
-    })();
+(() => {
+ const form=document.getElementById('registerForm'), box=document.getElementById('registerMsg');
+ form.addEventListener('submit', async e=>{
+  e.preventDefault();
+  if(!document.getElementById('regTerminos').checked) return EcoApi.alert(box,'Debés aceptar los términos.');
+  const v=id=>document.getElementById(id).value.trim();
+  if(v('regPass')!==v('regPass2')) return EcoApi.alert(box,'Las contraseñas no coinciden.');
+  const datos={nombre:v('regNombre'),apellidos:v('regApellidos'),correo:v('regEmail'),telefono:v('regTel'),provincia:v('regProv'),canton:v('regCanton'),distrito:v('regDistrito'),contrasena:v('regPass')};
+  if(Object.entries(datos).some(([k,x])=>k!=='telefono'&&!x)) return EcoApi.alert(box,'Completá todos los campos obligatorios.');
+  const btn=form.querySelector('button[type=submit]');btn.disabled=true;
+  try {await EcoApi.request('seguridad/registro','POST',datos);location.assign('/Cuenta/Ingresar?registrado=1');}
+  catch(err){EcoApi.alert(box,err.message);}finally{btn.disabled=false;}
+ });
+})();
 </script>
 }
