@@ -1,2 +1,93 @@
 @{ ViewData["Title"] = "Iniciar sesión"; }
-<section class="container py-5"><div class="mb-4"><span class="eyebrow">EcoCircular · Prototipo</span><h1 class="fw-bold">Iniciar sesión</h1><p class="text-muted">Estructura visual inicial para conectar con la base de datos en la siguiente etapa.</p></div><div class="card border-0 shadow-sm p-3"><div class="d-flex justify-content-between flex-wrap gap-2 mb-3"><input class="form-control" style="max-width:330px" placeholder="Buscar registros" aria-label="Buscar registros"/><div class="d-flex gap-2"><a href="/Administracion/EditarCooperativa" class="btn btn-outline-success">Nuevo / editar</a><button class="btn btn-outline-secondary" data-prototype-click>Filtrar</button></div></div><div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>ID</th><th>Registro</th><th>Fecha</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr><td colspan="5" class="py-4 text-center text-muted">Sin registros cargados. Esta tabla se conectará a SQL Server.</td></tr></tbody></table></div><nav aria-label="Paginación"><button class="btn btn-sm btn-outline-secondary" disabled>Anterior</button> <button class="btn btn-sm btn-outline-secondary" disabled>Siguiente</button></nav></div></section>
+
+<section class="auth bg-photo veil-side bg-tapas">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6 auth-copy">
+                <h1>Qué bueno verte de nuevo</h1>
+                <p class="lead">Ingresá para seguir tus publicaciones, responder ofertas y ver cuánto material has recuperado.</p>
+                <ul class="auth-points">
+                    <li><i class="bi bi-recycle"></i>Tu impacto en kilos, mes a mes</li>
+                    <li><i class="bi bi-arrow-left-right"></i>Ofertas e intercambios en un solo lugar</li>
+                    <li><i class="bi bi-truck"></i>Recolecciones a domicilio con cooperativas</li>
+                </ul>
+            </div>
+            <div class="col-lg-5 offset-lg-1">
+                <form class="auth-card glass" id="loginForm" novalidate>
+                    <h2>Iniciar sesión</h2>
+                    <p class="text-secondary mb-4">Usá el correo con el que te registraste.</p>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="loginEmail">Correo electrónico</label>
+                        <div class="input-icon">
+                            <i class="bi bi-envelope"></i>
+                            <input type="email" class="form-control" id="loginEmail" placeholder="nombre@correo.com" autocomplete="username" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-baseline">
+                            <label class="form-label" for="loginPass">Contraseña</label>
+                            <a href="#" class="small fw-semibold" data-prototype-click>¿Olvidaste tu contraseña?</a>
+                        </div>
+                        <div class="input-icon">
+                            <i class="bi bi-lock"></i>
+                            <input type="password" class="form-control" id="loginPass" placeholder="Tu contraseña" autocomplete="current-password" required />
+                            <button type="button" class="toggle-pass" data-toggle-pass="loginPass" aria-label="Mostrar contraseña"><i class="bi bi-eye"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" id="loginRemember" />
+                        <label class="form-check-label" for="loginRemember">Mantener la sesión iniciada</label>
+                    </div>
+
+                    <div class="alert alert-danger py-2 small d-none" id="loginError" role="alert">Escribí tu correo y tu contraseña para ingresar.</div>
+
+                    <button type="submit" class="btn btn-eco btn-lg w-100">Ingresar</button>
+
+                    <div class="auth-sep">o</div>
+                    <p class="text-center mb-0">¿No tenés cuenta? <a href="/Cuenta/Registro" class="fw-semibold">Crear cuenta</a></p>
+
+                    <div class="demo-box">
+                        <strong>Acceso de prueba (temporal).</strong> Mientras no exista el backend, el panel se elige según el correo:
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" data-demo="ciudadano@ecocircular.cr">Ciudadano</button>
+                            <button type="button" data-demo="coop@ecocircular.cr">Cooperativa</button>
+                            <button type="button" data-demo="admin@ecocircular.cr">Administración</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+    (() => {
+        const form = document.getElementById('loginForm');
+        if (!form) return;
+        const email = document.getElementById('loginEmail');
+        const pass = document.getElementById('loginPass');
+        const error = document.getElementById('loginError');
+
+        // Botones de acceso de prueba: llenan el formulario
+        form.querySelectorAll('[data-demo]').forEach(b => b.addEventListener('click', () => {
+            email.value = b.dataset.demo;
+            pass.value = 'demo1234';
+            error.classList.add('d-none');
+        }));
+
+        // TEMPORAL: elige el panel según el correo. Cuando exista el backend,
+        // el servidor valida las credenciales y redirige según el rol del usuario.
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            if (!email.value.trim() || !pass.value) { error.classList.remove('d-none'); return; }
+            const v = email.value.toLowerCase();
+            const destino = v.includes('admin') ? '/Administracion' : v.includes('coop') ? '/PanelCooperativa' : '/Usuario';
+            window.location.href = destino;
+        });
+    })();
+</script>
+}

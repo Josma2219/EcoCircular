@@ -1,2 +1,103 @@
-@{ ViewData["Title"] = "Resumen administrativo"; }
-<section class="container-fluid px-lg-4 py-5"><div class="mb-4"><span class="eyebrow">EcoCircular · Prototipo</span><h1 class="fw-bold">Resumen administrativo</h1><p class="text-muted">Estructura visual inicial para conectar con la base de datos en la siguiente etapa.</p></div><div class="alert alert-info">Vista administrativa resumida. Los indicadores se alimentarán de EcoCircularG5.</div><div class="row g-3 mb-4"><div class="col-md-3"><div class="stat"><small>Usuarios</small><strong>—</strong><span>Dato pendiente de conexión</span></div></div><div class="col-md-3"><div class="stat"><small>Publicaciones</small><strong>—</strong><span>Dato pendiente de conexión</span></div></div><div class="col-md-3"><div class="stat"><small>Centros activos</small><strong>—</strong><span>Dato pendiente de conexión</span></div></div><div class="col-md-3"><div class="stat"><small>Kg recuperados</small><strong>—</strong><span>Dato pendiente de conexión</span></div></div></div><div class="row g-4"><div class="col-lg-8"><div class="chart-place">Gráfico de evolución / actividad</div></div><div class="col-lg-4"><div class="card p-3 border-0 shadow-sm"><h5>Accesos rápidos</h5><a class="btn btn-outline-success my-1" href="/Administracion/Usuarios">Usuarios</a><a class="btn btn-outline-success my-1" href="/Administracion/Materiales">Materiales</a><a class="btn btn-outline-success my-1" href="/Administracion/Reportes">Reportes</a></div></div></div></section>
+@{
+    ViewData["Title"] = "Panel administrativo";
+    ViewData["Subtitle"] = "Control general de usuarios, publicaciones y catálogos.";
+}
+
+<!-- Zona 1: lo urgente -->
+<div class="alert-x">
+    <span class="pi"><i class="bi bi-exclamation-lg"></i></span>
+    <div class="flex-fill"><strong>4 publicaciones reportadas.</strong> <span class="text-secondary">Requieren revisión antes de seguir visibles.</span></div>
+    <a class="btn-link-eco" href="/Administracion/Publicaciones">Revisar</a>
+</div>
+
+<!-- Zona 2: tarjeta principal + indicadores -->
+<div class="row g-4 mb-4">
+    <div class="col-xl-5">
+        <div class="sig">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="k">Material recuperado en la plataforma</div>
+                    <div class="v">12,4 t</div>
+                    <div class="k">en lo que va del año</div>
+                </div>
+                <i class="bi bi-shield-check fs-1 opacity-75"></i>
+            </div>
+            <div class="row-mini">
+                <div><b>1 284</b><span>usuarios activos</span></div>
+                <div><b>9</b><span>cooperativas</span></div>
+                <div><b>0</b><span>errores en 24 h</span></div>
+            </div>
+            <div class="flag"></div>
+        </div>
+    </div>
+    <div class="col-xl-7">
+        <div class="row g-4 h-100">
+            <div class="col-sm-6"><div class="kpi"><div class="top"><div><div class="lbl">Usuarios nuevos este mes</div><div class="val">96</div></div><span class="ic ic-b"><i class="bi bi-person-plus"></i></span></div><div class="trend"><b class="up"><i class="bi bi-arrow-up-right"></i> +14 %</b> vs. mes anterior</div></div></div>
+            <div class="col-sm-6"><div class="kpi"><div class="top"><div><div class="lbl">Publicaciones activas</div><div class="val">312</div></div><span class="ic ic-g"><i class="bi bi-collection"></i></span></div><div class="trend"><b class="up"><i class="bi bi-arrow-up-right"></i> +21</b> esta semana</div></div></div>
+            <div class="col-sm-6"><div class="kpi"><div class="top"><div><div class="lbl">Reportes pendientes</div><div class="val">4</div></div><span class="ic ic-r"><i class="bi bi-flag"></i></span></div><div class="trend"><b class="down"><i class="bi bi-arrow-down-right"></i> +3</b> desde ayer</div></div></div>
+            <div class="col-sm-6"><div class="kpi"><div class="top"><div><div class="lbl">Aprobaciones pendientes</div><div class="val">9</div></div><span class="ic ic-y"><i class="bi bi-hourglass-split"></i></span></div><div class="trend">cooperativas y centros</div></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- Zona 3: gráficos -->
+<div class="row g-4 mb-4">
+    <div class="col-xl-8">
+        <div class="card-x">
+            <div class="cx-head"><h2>Material recuperado en la plataforma (kg)</h2><div class="seg"><button type="button">Semana</button><button type="button" class="on">Mes</button><button type="button">Año</button></div></div>
+            <div class="chart-area"><canvas id="chartArea" aria-label="Kilos recuperados en la plataforma por mes" role="img"></canvas></div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card-x">
+            <div class="cx-head"><h2>Usuarios por rol</h2></div>
+            <div class="chart-donut"><canvas id="chartDonut" aria-label="Usuarios por rol" role="img"></canvas></div>
+            <ul class="donut-legend">
+                <li><i style="background:#4E9A2B"></i>Ciudadanos<b>90 %</b></li>
+                <li><i style="background:#14275A"></i>Cooperativas<b>8 %</b></li>
+                <li><i style="background:#CE2B37"></i>Administradores<b>1 %</b></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Zona 4: trabajo + actividad -->
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="card-x">
+            <div class="cx-head"><h2>Actividad que requiere atención</h2><a class="btn-link-eco" href="/Administracion/Auditoria">Ver todo</a></div>
+            <div class="table-responsive">
+                <table class="tbl">
+                    <thead><tr><th>Evento</th><th>Usuario</th><th>Módulo</th><th>Estado</th><th></th></tr></thead>
+                    <tbody>
+                        <tr><td><span class="who"><span class="a ic-r"><i class="bi bi-flag"></i></span>Publicación reportada</span></td><td>ana.r</td><td>Publicaciones</td><td><span class="st st-pend">Revisar</span></td><td class="text-end"><a class="act-btn" href="/Administracion/Publicaciones">Abrir</a></td></tr>
+                        <tr><td><span class="who"><span class="a ic-b"><i class="bi bi-geo-alt"></i></span>Nuevo centro registrado</span></td><td>Coop. Reciclaje Sur</td><td>Centros</td><td><span class="st st-ruta">Por aprobar</span></td><td class="text-end"><a class="act-btn" href="/Administracion/Centros">Abrir</a></td></tr>
+                        <tr><td><span class="who"><span class="a ic-g"><i class="bi bi-calculator"></i></span>Factor de CO₂ actualizado</span></td><td>admin</td><td>Factores</td><td><span class="st st-ok">Aplicado</span></td><td class="text-end"><a class="act-btn" href="/Administracion/Factores">Abrir</a></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card-x">
+            <div class="cx-head"><h2>Auditoría reciente</h2></div>
+            <ul class="feed">
+                <li><span class="fi ic-b"><i class="bi bi-pencil-square"></i></span><div><strong>Material editado</strong><small>Categoría Plástico, admin</small></div></li>
+                <li><span class="fi ic-g"><i class="bi bi-person-check"></i></span><div><strong>Cooperativa aprobada</strong><small>Coop. Verde Norte</small></div></li>
+                <li><span class="fi ic-r"><i class="bi bi-flag"></i></span><div><strong>Publicación reportada</strong><small>por ana.r</small></div></li>
+                <li><span class="fi ic-y"><i class="bi bi-box-arrow-right"></i></span><div><strong>Inicio de sesión fallido</strong><small>3 intentos, usuario bloqueado</small></div></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // Datos de ejemplo. Al conectar el backend, se reemplazan por los del modelo serializado a JSON.
+    EcoCharts.area('chartArea',
+        ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Set','Oct','Nov','Dic'],
+        [620, 710, 780, 900, 960, 1010, 1100, 1080, 1190, 1260, 1340, 1300], 'kg');
+    EcoCharts.donut('chartDonut', ['Ciudadanos','Cooperativas','Administradores'], [1160, 108, 16],
+        ['#4E9A2B','#14275A','#CE2B37'], '1 284', 'usuarios');
+</script>
+}

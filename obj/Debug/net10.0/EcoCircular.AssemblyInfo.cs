@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("EcoCircular")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+4362ed6bf60cd5c0b114510afecdd11a4080c6d5")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+bf1d14cb864015805a92224399e6bf0ed5700861")]
 [assembly: System.Reflection.AssemblyProductAttribute("EcoCircular")]
 [assembly: System.Reflection.AssemblyTitleAttribute("EcoCircular")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

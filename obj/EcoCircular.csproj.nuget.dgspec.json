@@ -1,23 +1,23 @@
 {
   "format": 1,
   "restore": {
-    "C:\\EcoCircular\\EcoCircular\\EcoCircular.csproj": {}
+    "C:\\EcoCircular\\EcoCircular.csproj": {}
   },
   "projects": {
-    "C:\\EcoCircular\\EcoCircular\\EcoCircular.csproj": {
+    "C:\\EcoCircular\\EcoCircular.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\EcoCircular\\EcoCircular\\EcoCircular.csproj",
+        "projectUniqueName": "C:\\EcoCircular\\EcoCircular.csproj",
         "projectName": "EcoCircular",
-        "projectPath": "C:\\EcoCircular\\EcoCircular\\EcoCircular.csproj",
-        "packagesPath": "C:\\Users\\josma\\.nuget\\packages\\",
-        "outputPath": "C:\\EcoCircular\\EcoCircular\\obj\\",
+        "projectPath": "C:\\EcoCircular\\EcoCircular.csproj",
+        "packagesPath": "C:\\Users\\EQUIPO\\.nuget\\packages\\",
+        "outputPath": "C:\\EcoCircular\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\josma\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\EQUIPO\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],

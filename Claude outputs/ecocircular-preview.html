@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>EcoCircular · Vista previa de diseño</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* =========================================================
+   TOKENS (esto se convertiría en el nuevo site.css)
+   ========================================================= */
+:root{
+  --eco-bosque:#1E5631;     /* verde principal: acciones, marca */
+  --eco-bosque-700:#163F24;
+  --eco-hoja:#4E9A2B;       /* verde hoja: estados positivos, acentos */
+  --eco-hoja-50:#EAF4E1;
+  --eco-azul:#14275A;       /* azul marino: titulares, texto fuerte, bandas */
+  --eco-azul-50:#E8EDF7;
+  --eco-rojo:#CE2B37;       /* rojo: SOLO urgencia, alertas y la franja tricolor */
+  --eco-rojo-50:#FBE9EA;
+  --eco-blanco:#FFFFFF;
+  --eco-neblina:#F3F6F1;    /* fondo de secciones alternas */
+  --eco-linea:#DCE4D8;
+  --eco-texto:#24324A;
+  --eco-suave:#5B6878;
+
+  --role:var(--eco-bosque); --role-50:var(--eco-hoja-50);
+
+  --r-xl:22px; --r-lg:14px; --r-md:10px;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif;
+  --f-body:"Figtree",system-ui,sans-serif;
+
+  --bs-body-font-family:var(--f-body);
+  --bs-body-color:var(--eco-texto);
+  --bs-link-color:var(--eco-bosque);
+  --bs-link-hover-color:var(--eco-bosque-700);
+}
+body{background:var(--eco-blanco);font-size:1.0625rem;line-height:1.6}
+h1,h2,h3,h4,h5,.display-title{font-family:var(--f-display);color:var(--eco-azul);letter-spacing:-.02em;line-height:1.08}
+a{text-decoration:none}
+:focus-visible{outline:3px solid var(--eco-hoja);outline-offset:2px;border-radius:6px}
+
+/* Botones */
+.btn{font-weight:600;border-radius:999px;padding:.6rem 1.25rem}
+.btn-eco{background:var(--eco-bosque);color:#fff;border:2px solid var(--eco-bosque)}
+.btn-eco:hover{background:var(--eco-bosque-700);border-color:var(--eco-bosque-700);color:#fff}
+.btn-eco-line{background:transparent;color:var(--eco-bosque);border:2px solid var(--eco-bosque)}
+.btn-eco-line:hover{background:var(--eco-hoja-50);color:var(--eco-bosque-700)}
+.btn-link-eco{color:var(--eco-bosque);font-weight:600;padding:0;border:0}
+.btn-link-eco:hover{color:var(--eco-bosque-700);text-decoration:underline}
+
+/* Barra de vista previa (no es parte del sitio) */
+.preview-bar{background:#1b1f27;color:#cfd6e0;font-size:.85rem}
+.preview-bar .btn{padding:.25rem .8rem;font-size:.8rem;border-radius:6px}
+.preview-bar .btn.active{background:#fff;color:#1b1f27}
+.preview-bar .btn:not(.active){color:#cfd6e0;border:1px solid #3a4150}
+
+/* Navegación */
+.eco-nav{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--eco-linea)}
+.eco-nav .brand{display:flex;align-items:center;gap:.6rem;font-family:var(--f-display);font-weight:800;font-size:1.3rem;color:var(--eco-azul)}
+.eco-nav .brand .mark{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--eco-hoja-50);color:var(--eco-bosque);font-size:1.3rem}
+.eco-nav .brand b{color:var(--eco-hoja);font-weight:800}
+.eco-nav .nav-link{color:var(--eco-texto);font-weight:500;position:relative;padding:.5rem .9rem!important}
+.eco-nav .nav-link.active{color:var(--eco-bosque)}
+.eco-nav .nav-link.active::after{content:"";position:absolute;left:.9rem;right:.9rem;bottom:-.9rem;height:3px;border-radius:3px;background:var(--eco-bosque)}
+.tricolor{height:4px;background:linear-gradient(90deg,var(--eco-azul) 0 33%,#fff 33% 66%,var(--eco-rojo) 66%)}
+
+/* ===== HERO: el fondo es parte del diseño ===== */
+.hero{position:relative;overflow:hidden;background:var(--eco-neblina);padding:88px 0 150px}
+.hero-bg{position:absolute;inset:0;pointer-events:none}
+.hero-bg svg{position:absolute;top:0;left:0;width:100%;height:100%}
+.hero-bg .hero-hills{top:auto;bottom:-1px;height:150px}
+.swoosh path{fill:none;stroke-linecap:round}
+.swoosh .s-azul{stroke:var(--eco-azul);stroke-width:26}
+.swoosh .s-blanco{stroke:#fff;stroke-width:16}
+.swoosh .s-rojo{stroke:var(--eco-rojo);stroke-width:26}
+.draw{stroke-dasharray:2600;stroke-dashoffset:2600;animation:draw 2.2s cubic-bezier(.6,.1,.2,1) forwards}
+.draw.d2{animation-delay:.15s}.draw.d3{animation-delay:.3s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.hero h1{font-size:clamp(2.6rem,5.4vw,4.6rem);font-weight:800;max-width:11ch}
+.hero .lead{font-size:1.2rem;color:var(--eco-suave);max-width:46ch}
+.finder{background:#fff;border-radius:var(--r-xl);box-shadow:0 18px 40px -18px rgba(20,39,90,.28);padding:10px;display:flex;gap:8px;flex-wrap:wrap;max-width:600px}
+.finder .form-select,.finder .form-control{border:0;background-color:var(--eco-neblina);border-radius:var(--r-md);min-height:52px;flex:1 1 170px;font-weight:500}
+.finder .btn{min-height:52px;flex:0 0 auto}
+.finder .form-select{flex-basis:220px}
+.hero-card{position:relative;z-index:2;background:#fff;border-radius:var(--r-xl);padding:26px;box-shadow:0 24px 50px -24px rgba(20,39,90,.35);max-width:400px;margin-left:auto}
+.hero-card .open{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:600;color:var(--eco-bosque)}
+.hero-card .open::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--eco-hoja);box-shadow:0 0 0 4px var(--eco-hoja-50)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:.35rem .8rem;border-radius:999px;font-size:.85rem;font-weight:600;background:var(--eco-neblina);color:var(--eco-texto);border:1px solid var(--eco-linea)}
+.chip i{color:var(--eco-bosque)}
+.hero-note{position:relative;z-index:2;max-width:400px;margin:14px 0 0 auto;font-size:.9rem;color:var(--eco-suave);display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.75);border-radius:var(--r-lg);padding:10px 14px}
+
+/* Tira de materiales */
+.materials-strip{margin-top:-46px;position:relative;z-index:3}
+.materials-strip .wrap{background:#fff;border-radius:var(--r-xl);box-shadow:0 14px 34px -20px rgba(20,39,90,.3);padding:18px 22px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.materials-strip .label{font-weight:700;color:var(--eco-azul);margin-right:6px}
+.mat{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--eco-linea);border-radius:999px;padding:.45rem .95rem;font-weight:600;color:var(--eco-texto);background:#fff}
+.mat:hover{border-color:var(--eco-bosque);color:var(--eco-bosque)}
+.mat i{font-size:1.05rem;color:var(--eco-hoja)}
+
+/* Secciones */
+.section{padding:96px 0}
+.section-alt{background:var(--eco-neblina)}
+.section-head{max-width:640px;margin-bottom:44px}
+.section-head h2{font-size:clamp(2rem,3.4vw,2.8rem);font-weight:800}
+.section-head p{color:var(--eco-suave);font-size:1.1rem;margin:0}
+
+/* Tres formas: composición asimétrica */
+.way{border-radius:var(--r-xl);padding:30px;height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.way h3{font-size:1.6rem;font-weight:800}
+.way p{color:var(--eco-suave);max-width:38ch}
+.way-map{background:var(--eco-azul);color:#fff;min-height:420px}
+.way-map h3,.way-map p{color:#fff}.way-map p{opacity:.8}
+.way-map .map-art{position:absolute;right:-30px;bottom:-30px;width:70%;opacity:.95}
+.way-map .btn{background:#fff;color:var(--eco-azul);border:0}
+.way-map .btn:hover{background:var(--eco-hoja-50)}
+.way-light{background:#fff;border:1px solid var(--eco-linea)}
+.way-light .icon{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:1.4rem;margin-bottom:18px}
+.icon-green{background:var(--eco-hoja-50);color:var(--eco-bosque)}
+.icon-blue{background:var(--eco-azul-50);color:var(--eco-azul)}
+.icon-red{background:var(--eco-rojo-50);color:var(--eco-rojo)}
+
+/* ===== TRAZABILIDAD ===== */
+.trace-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:40px}
+.trace-tabs button{border:2px solid var(--eco-linea);background:#fff;border-radius:999px;padding:.5rem 1.1rem;font-weight:600;color:var(--eco-texto);display:flex;gap:8px;align-items:center}
+.trace-tabs button[aria-selected="true"]{border-color:var(--eco-bosque);background:var(--eco-bosque);color:#fff}
+.trace-tabs button[aria-selected="true"] i{color:#fff}
+.trace-tabs i{color:var(--eco-hoja)}
+.trace{position:relative}
+.trace>.trace-line{position:absolute;top:44px;left:16.66%;right:16.66%;width:auto;max-width:none;padding:0;height:6px;z-index:0}
+.trace-line svg{width:100%;height:6px;display:block}
+.trace-line .base{stroke:var(--eco-linea);stroke-width:6}
+.trace-line .fill{stroke:var(--eco-hoja);stroke-width:6;stroke-dasharray:1000;stroke-dashoffset:1000;transition:stroke-dashoffset 1.6s cubic-bezier(.6,.1,.2,1)}
+.trace.in .trace-line .fill{stroke-dashoffset:0}
+.stage{position:relative;z-index:1;text-align:center;padding:0 12px}
+.stage .node{width:92px;height:92px;margin:0 auto 20px;border-radius:50%;background:#fff;border:6px solid var(--eco-linea);display:grid;place-items:center;font-size:2rem;color:var(--eco-suave);transition:border-color .4s,color .4s}
+.trace.in .stage .node{border-color:var(--eco-hoja);color:var(--eco-bosque)}
+.trace.in .stage:nth-child(3) .node{transition-delay:.5s}
+.trace.in .stage:nth-child(4) .node{transition-delay:1.1s}
+.stage .step{font-size:.85rem;font-weight:700;color:var(--eco-hoja)}
+.stage h3{font-size:1.45rem;font-weight:800;margin:.2rem 0 .5rem}
+.stage p{color:var(--eco-suave);max-width:30ch;margin:0 auto .6rem;font-size:1rem}
+.stage .where{display:inline-flex;gap:6px;align-items:center;font-size:.85rem;font-weight:600;color:var(--eco-azul);background:var(--eco-azul-50);padding:.3rem .75rem;border-radius:999px}
+.trace-result{margin-top:48px;border-radius:var(--r-xl);background:var(--eco-hoja-50);padding:22px 28px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.trace-result .big{font-family:var(--f-display);font-weight:800;font-size:1.35rem;color:var(--eco-bosque)}
+.illus{font-size:.8rem;color:var(--eco-suave)}
+
+/* Publicaciones */
+.pub{border:1px solid var(--eco-linea);border-radius:var(--r-lg);overflow:hidden;background:#fff;height:100%;display:flex;flex-direction:column}
+.pub .ph{height:170px;display:grid;place-items:center;font-size:3rem;position:relative}
+.pub .ph .tag{position:absolute;top:12px;left:12px}
+.ph-carton{background:#EFE6D8;color:#9B7A4B}.ph-pet{background:#E3EEF7;color:#3D6E9C}.ph-vidrio{background:#E4F1EA;color:#2F7A55}.ph-alu{background:#ECEEF2;color:#69707D}
+.tag{font-size:.78rem;font-weight:700;padding:.25rem .65rem;border-radius:999px}
+.tag-don{background:var(--eco-bosque);color:#fff}.tag-ven{background:var(--eco-azul);color:#fff}.tag-int{background:#fff;color:var(--eco-bosque);border:1px solid var(--eco-bosque)}
+.pub .body{padding:16px 18px;display:flex;flex-direction:column;gap:4px;flex:1}
+.pub h4{font-size:1.15rem;font-weight:700;margin:0}
+.pub .meta{font-size:.9rem;color:var(--eco-suave);display:flex;gap:14px;flex-wrap:wrap}
+
+/* Banda de impacto */
+.impact{background:var(--eco-azul);color:#fff;position:relative;overflow:hidden}
+.impact h2{color:#fff;font-size:clamp(2rem,3.4vw,2.8rem);font-weight:800}
+.impact p{color:#c9d3ea}
+.impact .fig{border-top:2px solid rgba(255,255,255,.2);padding-top:16px}
+.impact .fig strong{display:block;font-family:var(--f-display);font-size:2.6rem;font-weight:800;color:#fff;line-height:1}
+.impact .fig span{color:#c9d3ea}
+.impact .ring{position:absolute;right:-160px;top:-160px;width:520px;height:520px;border-radius:50%;border:26px solid rgba(255,255,255,.06)}
+
+/* Footer */
+footer.eco-footer{background:#0F1E46;color:#b8c3dc}
+footer.eco-footer h6{color:#fff;font-family:var(--f-body);font-weight:700}
+footer.eco-footer a{color:#b8c3dc;display:block;padding:3px 0}
+footer.eco-footer a:hover{color:#fff}
+
+/* ===== PANELES (misma estructura para todos los roles) ===== */
+.app{background:var(--eco-neblina);min-height:100vh}
+.side{background:#fff;border-right:1px solid var(--eco-linea);min-height:calc(100vh - 69px);padding:22px 14px;position:sticky;top:0}
+.side .role-badge{display:flex;align-items:center;gap:10px;padding:12px;border-radius:var(--r-lg);background:var(--role-50);margin-bottom:18px}
+.side .role-badge .av{width:40px;height:40px;border-radius:50%;background:var(--role);color:#fff;display:grid;place-items:center;font-weight:700}
+.side .role-badge small{display:block;color:var(--eco-suave);font-size:.8rem}
+.side .role-badge strong{color:var(--eco-azul);font-size:.95rem}
+.side .grp{font-size:.8rem;font-weight:700;color:var(--eco-suave);padding:14px 12px 6px}
+.side a{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:var(--r-md);color:var(--eco-texto);font-weight:500;border-left:3px solid transparent}
+.side a i{color:var(--eco-suave)}
+.side a:hover{background:var(--eco-neblina)}
+.side a.active{background:var(--role-50);color:var(--role);border-left-color:var(--role);font-weight:700}
+.side a.active i{color:var(--role)}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.page-head h1{font-size:2.1rem;font-weight:800;margin:0}
+.page-head p{margin:0;color:var(--eco-suave)}
+.btn-role{background:var(--role);color:#fff;border:2px solid var(--role)}
+.btn-role:hover{filter:brightness(.9);color:#fff}
+/* Zona 1: lo urgente */
+.priority{background:#fff;border-radius:var(--r-lg);border:1px solid var(--eco-linea);border-left:6px solid var(--eco-rojo);padding:18px 22px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+.priority .pi{width:44px;height:44px;border-radius:50%;background:var(--eco-rojo-50);color:var(--eco-rojo);display:grid;place-items:center;font-size:1.3rem;flex:0 0 auto}
+.priority strong{color:var(--eco-azul);font-size:1.1rem}
+/* Zona 2: indicadores */
+.kpi{background:#fff;border-radius:var(--r-lg);border:1px solid var(--eco-linea);padding:18px 20px;height:100%}
+.kpi .lbl{font-size:.9rem;color:var(--eco-suave);font-weight:500}
+.kpi .val{font-family:var(--f-display);font-size:2rem;font-weight:800;color:var(--eco-azul);line-height:1.1;margin-top:4px}
+.kpi .trend{font-size:.85rem;font-weight:600;color:var(--eco-hoja)}
+.kpi.main{background:var(--role);border-color:var(--role)}
+.kpi.main .lbl,.kpi.main .trend{color:rgba(255,255,255,.8)}.kpi.main .val{color:#fff}
+/* Zona 3: trabajo principal + lateral */
+.panel{background:#fff;border-radius:var(--r-lg);border:1px solid var(--eco-linea);padding:20px 22px;height:100%}
+.panel h2{font-size:1.25rem;font-weight:700;margin:0}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.table-eco{margin:0}
+.table-eco th{font-size:.82rem;font-weight:600;color:var(--eco-suave);border-bottom:1px solid var(--eco-linea)!important;background:transparent}
+.table-eco td{vertical-align:middle;border-color:var(--eco-linea);padding:.8rem .5rem}
+.st{font-size:.8rem;font-weight:700;padding:.25rem .65rem;border-radius:999px;white-space:nowrap}
+.st-pend{background:var(--eco-rojo-50);color:var(--eco-rojo)}
+.st-ruta{background:var(--eco-azul-50);color:var(--eco-azul)}
+.st-ok{background:var(--eco-hoja-50);color:var(--eco-bosque)}
+.agenda{list-style:none;padding:0;margin:0}
+.agenda li{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--eco-linea)}
+.agenda li:last-child{border:0}
+.agenda .t{flex:0 0 58px;font-weight:700;color:var(--role);font-size:.95rem}
+.agenda small{color:var(--eco-suave);display:block}
+
+@media (max-width:991px){
+  .hero{padding:56px 0 130px}.hero-card,.hero-note{margin:32px 0 0}
+  .trace-line{display:none}.stage{margin-bottom:34px}
+  .side{min-height:auto;position:static}
+}
+@media (prefers-reduced-motion:reduce){
+  .draw{animation:none;stroke-dashoffset:0}
+  .trace-line .fill{transition:none}
+  .stage .node{transition:none}
+}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- Barra solo para la vista previa -->
+<div class="preview-bar py-2">
+  <div class="container-fluid px-lg-5 d-flex flex-wrap gap-3 align-items-center justify-content-between">
+    <span>Vista previa de diseño EcoCircular (no es código final)</span>
+    <div class="d-flex gap-2 flex-wrap" role="tablist">
+      <button class="btn active" data-view="home">Inicio pública</button>
+      <button class="btn" data-view="panel" data-role="ciudadano">Panel ciudadano</button>
+      <button class="btn" data-view="panel" data-role="cooperativa">Panel cooperativa</button>
+      <button class="btn" data-view="panel" data-role="admin">Panel administración</button>
+    </div>
+  </div>
+</div>
+
+<div class="tricolor"></div>
+<header class="eco-nav sticky-top">
+  <nav class="container-fluid px-lg-5 d-flex align-items-center justify-content-between py-3 gap-3">
+    <a href="#" class="brand"><span class="mark"><i class="bi bi-recycle"></i></span><span><b>Eco</b>Circular</span></a>
+    <ul class="nav d-none d-lg-flex">
+      <li><a class="nav-link active" href="#">Inicio</a></li>
+      <li><a class="nav-link" href="#">Materiales</a></li>
+      <li><a class="nav-link" href="#">Mapa de centros</a></li>
+      <li><a class="nav-link" href="#">Cooperativas</a></li>
+      <li><a class="nav-link" href="#">Impacto</a></li>
+    </ul>
+    <div class="d-flex gap-2 align-items-center">
+      <a href="#" class="btn btn-link-eco me-2 d-none d-sm-inline">Ingresar</a>
+      <a href="#" class="btn btn-eco"><i class="bi bi-plus-lg me-1"></i>Publicar material</a>
+    </div>
+  </nav>
+</header>
+
+<!-- ===================== INICIO ===================== -->
+<div id="view-home">
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true">
+      <svg class="swoosh" viewBox="0 0 1440 720" preserveAspectRatio="xMidYMid slice">
+        <path class="s-azul draw" d="M620 760 C 760 420, 1020 120, 1500 90"/>
+        <path class="s-blanco draw d2" d="M650 770 C 790 440, 1045 150, 1500 125"/>
+        <path class="s-rojo draw d3" d="M680 780 C 820 460, 1070 180, 1500 160"/>
+      </svg>
+      <svg class="hero-hills" viewBox="0 0 1440 150" preserveAspectRatio="none">
+        <path d="M0 150 L0 92 C 180 60, 300 70, 420 88 C 560 110, 640 40, 760 30 C 860 22, 930 74, 1040 82 C 1180 92, 1300 56, 1440 70 L1440 150Z" fill="#CFE3C3"/>
+        <path d="M0 150 L0 118 C 220 96, 380 120, 560 112 C 720 104, 820 70, 960 92 C 1120 116, 1280 100, 1440 110 L1440 150Z" fill="#9CC685"/>
+        <path d="M0 150 L0 136 C 300 126, 600 142, 900 132 C 1150 124, 1300 134, 1440 130 L1440 150Z" fill="#fff"/>
+      </svg>
+    </div>
+    <div class="container position-relative">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+          <h1 class="mb-4">Lo que ya no usás todavía sirve</h1>
+          <p class="lead mb-4">Encontrá el centro de acopio más cercano, publicá materiales para donar o intercambiar y seguí qué pasa con ellos después.</p>
+          <form class="finder" onsubmit="return false">
+            <select class="form-select" aria-label="Material"><option>¿Qué querés reciclar?</option><option>Plástico PET</option><option>Cartón</option><option>Vidrio</option><option>Aluminio</option></select>
+            <input class="form-control" placeholder="Cantón o distrito" aria-label="Ubicación"/>
+            <button class="btn btn-eco px-4"><i class="bi bi-search me-1"></i>Buscar centros</button>
+          </form>
+        </div>
+        <div class="col-lg-5">
+          <div class="hero-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <span class="open">Abierto hasta 4:00 p. m.</span>
+              <span class="small text-secondary">a 1,2 km</span>
+            </div>
+            <h3 class="h4 fw-bold mb-1">Centro de Acopio Municipal</h3>
+            <p class="text-secondary small mb-3"><i class="bi bi-geo-alt me-1"></i>Curridabat, San José</p>
+            <div class="d-flex flex-wrap gap-2 mb-4">
+              <span class="chip"><i class="bi bi-cup-straw"></i>PET</span>
+              <span class="chip"><i class="bi bi-box-seam"></i>Cartón</span>
+              <span class="chip"><i class="bi bi-droplet"></i>Vidrio</span>
+              <span class="chip"><i class="bi bi-lightning"></i>Aluminio</span>
+            </div>
+            <div class="d-flex gap-2">
+              <a class="btn btn-eco flex-fill" href="#">Cómo llegar</a>
+              <a class="btn btn-eco-line" href="#">Detalle</a>
+            </div>
+          </div>
+          <div class="hero-note"><i class="bi bi-arrow-repeat fs-5 text-success"></i>Ejemplo de dato: este centro recibió 320 kg esta semana.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container materials-strip">
+    <div class="wrap">
+      <span class="label">Buscar por material</span>
+      <a class="mat" href="#"><i class="bi bi-cup-straw"></i>Plástico PET</a>
+      <a class="mat" href="#"><i class="bi bi-box-seam"></i>Cartón y papel</a>
+      <a class="mat" href="#"><i class="bi bi-droplet"></i>Vidrio</a>
+      <a class="mat" href="#"><i class="bi bi-lightning"></i>Aluminio</a>
+      <a class="mat" href="#"><i class="bi bi-cpu"></i>Electrónicos</a>
+      <a class="mat" href="#"><i class="bi bi-tree"></i>Orgánicos</a>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <h2>Tres formas de cerrar el ciclo</h2>
+        <p>Llevalo a un centro, pasáselo a alguien que lo aproveche o apoyá a las cooperativas que lo procesan.</p>
+      </div>
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="way way-map">
+            <i class="bi bi-geo-alt-fill fs-2 mb-3"></i>
+            <h3>Mapa de centros de acopio</h3>
+            <p>Horarios, materiales que reciben y la ruta desde donde estás.</p>
+            <div class="mt-auto"><a class="btn" href="#">Abrir el mapa</a></div>
+            <svg class="map-art" viewBox="0 0 400 300" aria-hidden="true">
+              <g fill="none" stroke="rgba(255,255,255,.14)" stroke-width="2">
+                <path d="M0 60 H400 M0 140 H400 M0 220 H400 M80 0 V300 M190 0 V300 M300 0 V300"/>
+                <path d="M20 280 C 120 200, 160 120, 400 40" stroke="rgba(255,255,255,.28)" stroke-width="10"/>
+              </g>
+              <g>
+                <circle cx="190" cy="140" r="34" fill="rgba(78,154,43,.25)"/>
+                <circle cx="190" cy="140" r="12" fill="#4E9A2B" stroke="#fff" stroke-width="4"/>
+                <circle cx="300" cy="62" r="9" fill="#fff"/>
+                <circle cx="82" cy="220" r="9" fill="#fff"/>
+                <circle cx="330" cy="200" r="9" fill="#CE2B37" stroke="#fff" stroke-width="3"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="col-lg-5 d-flex flex-column gap-4">
+          <div class="way way-light">
+            <span class="icon icon-green"><i class="bi bi-arrow-left-right"></i></span>
+            <h3>Publicá o encontrá materiales</h3>
+            <p>Doná, vendé o intercambiá con personas y talleres de tu zona.</p>
+            <a class="btn-link-eco mt-auto" href="#">Ver materiales disponibles</a>
+          </div>
+          <div class="way way-light">
+            <span class="icon icon-blue"><i class="bi bi-people"></i></span>
+            <h3>Conocé las cooperativas</h3>
+            <p>Organizaciones que recolectan, clasifican y dan empleo local.</p>
+            <a class="btn-link-eco mt-auto" href="#">Ir al directorio</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRAZABILIDAD -->
+  <section class="section section-alt" id="trazabilidad">
+    <div class="container">
+      <div class="d-flex justify-content-between align-items-end flex-wrap gap-3">
+        <div class="section-head mb-4">
+          <h2>¿Qué pasa después de entregarlo?</h2>
+          <p>Elegí un material y seguí su recorrido hasta convertirse en un producto nuevo.</p>
+        </div>
+      </div>
+      <div class="trace-tabs" role="tablist" aria-label="Material">
+        <button role="tab" aria-selected="true" data-mat="pet"><i class="bi bi-cup-straw"></i>Plástico PET</button>
+        <button role="tab" aria-selected="false" data-mat="carton"><i class="bi bi-box-seam"></i>Cartón</button>
+        <button role="tab" aria-selected="false" data-mat="vidrio"><i class="bi bi-droplet"></i>Vidrio</button>
+        <button role="tab" aria-selected="false" data-mat="alu"><i class="bi bi-lightning"></i>Aluminio</button>
+      </div>
+      <div class="trace row g-0" id="trace">
+        <div class="trace-line" aria-hidden="true"><svg viewBox="0 0 1000 6" preserveAspectRatio="none"><line class="base" x1="0" y1="3" x2="1000" y2="3"/><line class="fill" x1="0" y1="3" x2="1000" y2="3"/></svg></div>
+        <div class="col-lg-4 stage">
+          <div class="node"><i class="bi bi-geo-alt"></i></div>
+          <span class="step">Paso 1</span>
+          <h3>Acopio</h3>
+          <p data-t="a"></p>
+          <span class="where"><i class="bi bi-building"></i><span data-t="aw"></span></span>
+        </div>
+        <div class="col-lg-4 stage">
+          <div class="node"><i class="bi bi-funnel"></i></div>
+          <span class="step">Paso 2</span>
+          <h3>Clasificación</h3>
+          <p data-t="c"></p>
+          <span class="where"><i class="bi bi-people"></i><span data-t="cw"></span></span>
+        </div>
+        <div class="col-lg-4 stage">
+          <div class="node"><i class="bi bi-recycle"></i></div>
+          <span class="step">Paso 3</span>
+          <h3>Nuevo producto</h3>
+          <p data-t="n"></p>
+          <span class="where"><i class="bi bi-gear"></i><span data-t="nw"></span></span>
+        </div>
+      </div>
+      <div class="trace-result">
+        <i class="bi bi-arrow-repeat fs-2 text-success"></i>
+        <div><div class="big" data-t="r"></div><div class="illus">Contenido ilustrativo; se conectará a los movimientos reales de reciclaje.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+        <div class="section-head mb-0"><h2>Publicado cerca de vos</h2><p>Materiales que alguien más puede aprovechar hoy.</p></div>
+        <a class="btn btn-eco-line" href="#">Ver todos los materiales</a>
+      </div>
+      <div class="row g-4">
+        <div class="col-sm-6 col-lg-3"><article class="pub"><div class="ph ph-carton"><span class="tag tag-don">Donación</span><i class="bi bi-box-seam"></i></div><div class="body"><h4>Cajas de cartón corrugado</h4><div class="meta"><span><i class="bi bi-boxes me-1"></i>15 kg</span><span><i class="bi bi-geo-alt me-1"></i>San Pablo, Heredia</span></div></div></article></div>
+        <div class="col-sm-6 col-lg-3"><article class="pub"><div class="ph ph-pet"><span class="tag tag-int">Intercambio</span><i class="bi bi-cup-straw"></i></div><div class="body"><h4>Botellas PET limpias</h4><div class="meta"><span><i class="bi bi-boxes me-1"></i>3 sacos</span><span><i class="bi bi-geo-alt me-1"></i>Curridabat</span></div></div></article></div>
+        <div class="col-sm-6 col-lg-3"><article class="pub"><div class="ph ph-vidrio"><span class="tag tag-ven">Venta</span><i class="bi bi-droplet"></i></div><div class="body"><h4>Frascos de vidrio con tapa</h4><div class="meta"><span><i class="bi bi-boxes me-1"></i>40 unidades</span><span><i class="bi bi-geo-alt me-1"></i>Tibás</span></div></div></article></div>
+        <div class="col-sm-6 col-lg-3"><article class="pub"><div class="ph ph-alu"><span class="tag tag-don">Donación</span><i class="bi bi-lightning"></i></div><div class="body"><h4>Latas de aluminio compactadas</h4><div class="meta"><span><i class="bi bi-boxes me-1"></i>8 kg</span><span><i class="bi bi-geo-alt me-1"></i>Alajuela centro</span></div></div></article></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="impact section">
+    <div class="ring" aria-hidden="true"></div>
+    <div class="container position-relative">
+      <div class="row g-5 align-items-end">
+        <div class="col-lg-5">
+          <h2>Lo que la comunidad ya recuperó</h2>
+          <p class="mb-4">Cada entrega registrada suma al impacto de tu cantón. Datos de ejemplo hasta conectar las estadísticas.</p>
+          <a class="btn btn-light" href="#">Ver impacto ambiental</a>
+        </div>
+        <div class="col-lg-7">
+          <div class="row g-4">
+            <div class="col-sm-4 fig"><strong>12,4 t</strong><span>de material recuperado este año</span></div>
+            <div class="col-sm-4 fig"><strong>38</strong><span>centros de acopio en el mapa</span></div>
+            <div class="col-sm-4 fig"><strong>9</strong><span>cooperativas participando</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ===================== PANEL ===================== -->
+<div id="view-panel" class="app" hidden>
+  <div class="container-fluid">
+    <div class="row">
+      <aside class="col-lg-2 side">
+        <div class="role-badge"><span class="av" id="p-av">JP</span><div><strong id="p-name">Juan Pablo</strong><small id="p-role">Ciudadano</small></div></div>
+        <nav id="p-nav"></nav>
+      </aside>
+      <main class="col-lg-10 px-lg-5 py-4">
+        <div class="page-head">
+          <div><h1 id="p-title">Resumen</h1><p id="p-sub"></p></div>
+          <a class="btn btn-role" href="#" id="p-cta"></a>
+        </div>
+        <!-- Zona 1: lo más importante -->
+        <div class="priority">
+          <span class="pi"><i class="bi bi-exclamation-circle"></i></span>
+          <div class="flex-fill"><strong id="p-prio"></strong><div class="text-secondary small" id="p-prio-sub"></div></div>
+          <a href="#" class="btn btn-eco-line" id="p-prio-btn"></a>
+        </div>
+        <!-- Zona 2: indicadores -->
+        <div class="row g-3 mb-4" id="p-kpis"></div>
+        <!-- Zona 3: trabajo + lateral -->
+        <div class="row g-4">
+          <div class="col-xl-8">
+            <div class="panel">
+              <div class="panel-head"><h2 id="p-tbl-title"></h2><a class="btn-link-eco" href="#">Ver todo</a></div>
+              <div class="table-responsive"><table class="table table-eco"><thead id="p-thead"></thead><tbody id="p-tbody"></tbody></table></div>
+            </div>
+          </div>
+          <div class="col-xl-4">
+            <div class="panel">
+              <div class="panel-head"><h2 id="p-side-title"></h2></div>
+              <ul class="agenda" id="p-agenda"></ul>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<footer class="eco-footer">
+  <div class="tricolor"></div>
+  <div class="container py-5">
+    <div class="row g-4">
+      <div class="col-lg-4"><div class="brand d-flex align-items-center gap-2 mb-2" style="font-family:var(--f-display);font-weight:800;font-size:1.3rem;color:#fff"><i class="bi bi-recycle"></i>EcoCircular</div><p class="small mb-0">Plataforma de economía circular para Costa Rica. Proyecto académico, Universidad Internacional de las Américas.</p></div>
+      <div class="col-6 col-lg-2"><h6>Reciclar</h6><a href="#">Mapa de centros</a><a href="#">Materiales</a><a href="#">Solicitar recolección</a></div>
+      <div class="col-6 col-lg-2"><h6>Comunidad</h6><a href="#">Cooperativas</a><a href="#">Impacto</a></div>
+      <div class="col-6 col-lg-2"><h6>Cuenta</h6><a href="#">Ingresar</a><a href="#">Crear cuenta</a></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ----- Trazabilidad ----- */
+const TRACE={
+ pet:{a:"Llevás las botellas limpias y sin tapa a un centro de acopio o pedís una recolección.",aw:"Centro de acopio",c:"Se separan por color, se compactan en pacas y se trituran en hojuelas.",cw:"Cooperativa de reciclaje",n:"La hojuela lavada se convierte en fibra textil, láminas o nuevas botellas.",nw:"Planta recicladora",r:"Botella PET → hojuela → fibra para ropa o nuevos envases"},
+ carton:{a:"Entregás el cartón seco y aplanado, sin grasa ni restos de comida.",aw:"Centro de acopio",c:"Se clasifica por tipo, se prensa en pacas y se envía a la papelera.",cw:"Cooperativa de reciclaje",n:"Se hace pulpa de nuevo y vuelve como cajas, empaques o papel.",nw:"Industria papelera",r:"Caja usada → pulpa → caja nueva"},
+ vidrio:{a:"Llevás frascos y botellas sin tapa, separados de vidrio plano o cerámica.",aw:"Centro de acopio",c:"Se separa por color y se tritura en un granulado llamado calcín.",cw:"Cooperativa de reciclaje",n:"El calcín se funde y se moldea en envases nuevos, sin perder calidad.",nw:"Planta de vidrio",r:"Frasco → calcín → envase nuevo"},
+ alu:{a:"Entregás las latas enjuagadas y, si podés, aplastadas.",aw:"Centro de acopio",c:"Se separan con imanes del acero, se compactan y se venden por kilo.",cw:"Cooperativa de reciclaje",n:"Se funden en lingotes y vuelven a ser latas u otras piezas.",nw:"Fundición",r:"Lata → lingote → lata nueva"}
+};
+const trace=document.getElementById('trace');
+function setMat(k){
+  const d=TRACE[k];
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=d[el.dataset.t]);
+  document.querySelectorAll('.trace-tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mat===k));
+  trace.classList.remove('in');void trace.offsetWidth;
+  if(trace.dataset.seen)requestAnimationFrame(()=>trace.classList.add('in'));
+}
+document.querySelectorAll('.trace-tabs button').forEach(b=>b.addEventListener('click',()=>setMat(b.dataset.mat)));
+setMat('pet');
+new IntersectionObserver((es,o)=>es.forEach(e=>{if(e.isIntersecting){trace.dataset.seen=1;trace.classList.add('in');o.disconnect();}}),{threshold:.4}).observe(trace);
+
+/* ----- Paneles por rol: misma estructura, contenido y color distinto ----- */
+const ROLES={
+ ciudadano:{color:'#1E5631',c50:'#EAF4E1',av:'JP',name:'Juan Pablo',role:'Ciudadano',title:'Mi espacio',sub:'Tus publicaciones, ofertas y entregas en un solo lugar.',cta:'<i class="bi bi-plus-lg me-1"></i>Publicar material',
+  prio:'Tenés 2 ofertas esperando respuesta',prioSub:'La más antigua vence mañana.',prioBtn:'Revisar ofertas',
+  nav:[['Resumen','house',1],['Mis publicaciones','grid'],['Ofertas recibidas','inbox'],['Ofertas enviadas','send'],['Intercambios','arrow-left-right'],['Recolecciones','truck'],['Grupo:Cuenta'],['Mi perfil','person']],
+  kpis:[['Kg que entregaste','46 kg','+8 kg este mes',1],['Publicaciones activas','3',''],['Intercambios cerrados','7',''],['Recolecciones','1','Programada el viernes']],
+  tbl:'Mis publicaciones',th:['Material','Tipo','Ofertas','Estado'],rows:[['Cajas de cartón','Donación','2','<span class="st st-pend">Por responder</span>'],['Botellas PET','Intercambio','1','<span class="st st-ruta">En acuerdo</span>'],['Frascos de vidrio','Venta','0','<span class="st st-ok">Publicada</span>']],
+  side:'Próximas entregas',agenda:[['Vie','Recolección a domicilio','Cartón y PET, 9:00 a. m.'],['Sáb','Intercambio con Taller Raíces','Frascos de vidrio, Tibás']]},
+ cooperativa:{color:'#14275A',c50:'#E8EDF7',av:'CR',name:'Coop. Reciclaje Sur',role:'Cooperativa',title:'Resumen de la cooperativa',sub:'Recolecciones, centros y material recuperado.',cta:'<i class="bi bi-clipboard-check me-1"></i>Registrar entrega',
+  prio:'5 recolecciones sin asignar',prioSub:'3 son de esta semana en Curridabat y Desamparados.',prioBtn:'Atender solicitudes',
+  nav:[['Resumen','house',1],['Recolecciones','truck'],['Entrega directa','clipboard-check'],['Materiales','boxes'],['Grupo:Organización'],['Mi organización','building'],['Mis centros','geo-alt'],['Reportes','bar-chart']],
+  kpis:[['Kg recuperados este mes','2 140 kg','+12 % vs. mes anterior',1],['Recolecciones pendientes','5',''],['Centros asociados','3',''],['Entregas registradas','86','']],
+  tbl:'Solicitudes de recolección',th:['Solicitante','Material','Zona','Estado'],rows:[['María F.','Cartón, 20 kg','Curridabat','<span class="st st-pend">Sin asignar</span>'],['Taller Raíces','Vidrio, 60 u.','Tibás','<span class="st st-ruta">En ruta</span>'],['Andrés M.','PET, 3 sacos','Desamparados','<span class="st st-pend">Sin asignar</span>'],['Escuela Lomas','Aluminio, 12 kg','San Pedro','<span class="st st-ok">Recolectada</span>']],
+  side:'Agenda de hoy',agenda:[['8:00','Ruta Curridabat','4 paradas'],['11:30','Recepción en centro','Centro Municipal'],['14:00','Envío de pacas PET','Planta recicladora']]},
+ admin:{color:'#CE2B37',c50:'#FBE9EA',av:'AD',name:'Administración',role:'Administrador',title:'Panel administrativo',sub:'Control general de la plataforma.',cta:'<i class="bi bi-file-earmark-text me-1"></i>Generar reporte',
+  prio:'4 publicaciones reportadas por usuarios',prioSub:'Requieren revisión antes de seguir visibles.',prioBtn:'Revisar publicaciones',
+  nav:[['Resumen','house',1],['Usuarios','person'],['Publicaciones','grid'],['Cooperativas','people'],['Centros','geo-alt'],['Grupo:Catálogos'],['Materiales','boxes'],['Categorías','tags'],['Unidades','rulers'],['Factores','calculator'],['Grupo:Control'],['Reciclaje','arrow-repeat'],['Reportes','bar-chart'],['Auditoría','shield-check'],['Errores','bug']],
+  kpis:[['Material recuperado total','12,4 t','Año en curso',1],['Usuarios activos','1 284',''],['Publicaciones reportadas','4',''],['Errores del sistema','0','Últimas 24 h']],
+  tbl:'Actividad reciente',th:['Evento','Usuario','Módulo','Estado'],rows:[['Publicación reportada','ana.r','Publicaciones','<span class="st st-pend">Revisar</span>'],['Nuevo centro registrado','Coop. Reciclaje Sur','Centros','<span class="st st-ruta">Por aprobar</span>'],['Factor de CO₂ actualizado','admin','Factores','<span class="st st-ok">Aplicado</span>']],
+  side:'Pendientes de aprobación',agenda:[['2','Cooperativas nuevas','Documentación completa'],['1','Centro de acopio','Falta horario'],['6','Usuarios','Verificación de correo']]}
+};
+function renderRole(k){
+  const r=ROLES[k],root=document.documentElement;
+  root.style.setProperty('--role',r.color);root.style.setProperty('--role-50',r.c50);
+  const $=id=>document.getElementById(id);
+  $('p-av').textContent=r.av;$('p-name').textContent=r.name;$('p-role').textContent=r.role;
+  $('p-title').textContent=r.title;$('p-sub').textContent=r.sub;$('p-cta').innerHTML=r.cta;
+  $('p-prio').textContent=r.prio;$('p-prio-sub').textContent=r.prioSub;$('p-prio-btn').textContent=r.prioBtn;
+  $('p-nav').innerHTML=r.nav.map(n=>n[0].startsWith('Grupo:')?`<div class="grp">${n[0].slice(6)}</div>`:`<a href="#" class="${n[2]?'active':''}"><i class="bi bi-${n[1]}"></i>${n[0]}</a>`).join('');
+  $('p-kpis').innerHTML=r.kpis.map(x=>`<div class="col-sm-6 col-xl-3"><div class="kpi ${x[3]?'main':''}"><div class="lbl">${x[0]}</div><div class="val">${x[1]}</div>${x[2]?`<div class="trend">${x[2]}</div>`:''}</div></div>`).join('');
+  $('p-tbl-title').textContent=r.tbl;
+  $('p-thead').innerHTML='<tr>'+r.th.map(h=>`<th>${h}</th>`).join('')+'</tr>';
+  $('p-tbody').innerHTML=r.rows.map(row=>'<tr>'+row.map((c,i)=>`<td${i==0?' class="fw-semibold"':''}>${c}</td>`).join('')+'</tr>').join('');
+  $('p-side-title').textContent=r.side;
+  $('p-agenda').innerHTML=r.agenda.map(a=>`<li><span class="t">${a[0]}</span><div><strong>${a[1]}</strong><small>${a[2]}</small></div></li>`).join('');
+}
+document.querySelectorAll('.preview-bar [data-view]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.preview-bar .btn').forEach(x=>x.classList.toggle('active',x===b));
+  const panel=b.dataset.view==='panel';
+  document.getElementById('view-home').hidden=panel;
+  document.getElementById('view-panel').hidden=!panel;
+  if(panel)renderRole(b.dataset.role);
+  window.scrollTo(0,0);
+}));
+</script>
+</body>
+</html>

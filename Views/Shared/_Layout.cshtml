@@ -1,10 +1,205 @@
-@{ var pageTitle = ViewData["Title"] as string ?? "EcoCircular"; var isAdmin = Context.Request.Path.StartsWithSegments("/Administracion"); var isCoop=Context.Request.Path.StartsWithSegments("/PanelCooperativa"); }
+@{
+    var pageTitle = ViewData["Title"] as string ?? "EcoCircular";
+    var subtitle = ViewData["Subtitle"] as string;
+    var path = Context.Request.Path;
+
+    // Rol del panel según la ruta (solo visual; se protegerá por rol al implementar autenticación)
+    string? role = null;
+    if (path.StartsWithSegments("/Administracion")) { role = "admin"; }
+    else if (path.StartsWithSegments("/PanelCooperativa")) { role = "cooperativa"; }
+    else if (path.StartsWithSegments("/Usuario") || path.StartsWithSegments("/Ofertas") || path.StartsWithSegments("/Intercambios")
+             || path.StartsWithSegments("/Publicaciones/MisPublicaciones") || path.StartsWithSegments("/Recolecciones/MisSolicitudes")
+             || path.StartsWithSegments("/Cuenta/Perfil") || path.StartsWithSegments("/Cuenta/CambiarContrasena")) { role = "ciudadano"; }
+
+    // Menú lateral por rol: (texto, enlace, ícono). Enlace null = título de grupo.
+    var nav = role switch
+    {
+        "admin" => new (string Text, string? Href, string Icon)[] {
+            ("Resumen", "/Administracion", "grid-1x2"),
+            ("Usuarios", "/Administracion/Usuarios", "people"),
+            ("Publicaciones", "/Administracion/Publicaciones", "collection"),
+            ("Cooperativas", "/Administracion/Cooperativas", "building"),
+            ("Centros", "/Administracion/Centros", "geo-alt"),
+            ("Catálogos", null, ""),
+            ("Materiales", "/Administracion/Materiales", "boxes"),
+            ("Categorías", "/Administracion/Categorias", "tags"),
+            ("Unidades", "/Administracion/Unidades", "rulers"),
+            ("Factores", "/Administracion/Factores", "calculator"),
+            ("Control", null, ""),
+            ("Reciclaje", "/Administracion/Movimientos", "arrow-repeat"),
+            ("Reportes", "/Administracion/Reportes", "bar-chart"),
+            ("Auditoría", "/Administracion/Auditoria", "shield-check"),
+            ("Errores", "/Administracion/Errores", "bug")
+        },
+        "cooperativa" => new (string Text, string? Href, string Icon)[] {
+            ("Resumen", "/PanelCooperativa", "grid-1x2"),
+            ("Recolecciones", "/PanelCooperativa/Recolecciones", "truck"),
+            ("Entrega directa", "/PanelCooperativa/EntregaDirecta", "clipboard-check"),
+            ("Materiales", "/PanelCooperativa/Materiales", "boxes"),
+            ("Organización", null, ""),
+            ("Mi organización", "/PanelCooperativa/MiOrganizacion", "building"),
+            ("Mis centros", "/PanelCooperativa/MisCentros", "geo-alt"),
+            ("Reportes", "/PanelCooperativa/Reportes", "bar-chart")
+        },
+        "ciudadano" => new (string Text, string? Href, string Icon)[] {
+            ("Resumen", "/Usuario", "grid-1x2"),
+            ("Mis publicaciones", "/Publicaciones/MisPublicaciones", "collection"),
+            ("Ofertas recibidas", "/Ofertas/Recibidas", "inbox"),
+            ("Ofertas enviadas", "/Ofertas/Enviadas", "send"),
+            ("Intercambios", "/Intercambios", "arrow-left-right"),
+            ("Recolecciones", "/Recolecciones/MisSolicitudes", "truck"),
+            ("Explorar", null, ""),
+            ("Materiales", "/Publicaciones", "search"),
+            ("Mapa de centros", "/CentrosAcopio/Mapa", "geo-alt"),
+            ("Cuenta", null, ""),
+            ("Mi perfil", "/Cuenta/Perfil", "person")
+        },
+        _ => Array.Empty<(string Text, string? Href, string Icon)>()
+    };
+
+    var roleName = role switch { "admin" => "Administrador", "cooperativa" => "Cooperativa", _ => "Ciudadano" };
+    var roleUser = role switch { "admin" => "Administración", "cooperativa" => "Cooperativa de ejemplo", _ => "Usuario de ejemplo" };
+    var helpTitle = role switch { "admin" => "Auditoría", "cooperativa" => "Registrar una entrega", _ => "¿Dónde reciclo esto?" };
+    var helpText = role switch { "admin" => "Todos los cambios de catálogos quedan registrados.", "cooperativa" => "Usá \"Entrega directa\" cuando alguien llega al centro sin solicitud.", _ => "Buscá por material en el mapa de centros." };
+    var rootPaths = new[] { "/Administracion", "/PanelCooperativa", "/Usuario", "/Publicaciones" };
+    var publicExact = new string[0];
+}
+@functions {
+    // Marca como activo el enlace de la ruta actual.
+    // Las rutas raíz (por ejemplo /Administracion) solo se marcan si coinciden exactamente.
+    string Active(string href, string[] exactOnly)
+    {
+        var current = Context.Request.Path.Value?.TrimEnd('/') ?? "";
+        if (current == "") current = "/";
+        var exact = exactOnly.Contains(href) || href == "/";
+        var match = exact
+            ? string.Equals(current, href, StringComparison.OrdinalIgnoreCase) || string.Equals(current, href + "/Index", StringComparison.OrdinalIgnoreCase)
+            : current.StartsWith(href, StringComparison.OrdinalIgnoreCase);
+        return match ? "active" : "";
+    }
+}
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>@pageTitle · EcoCircular</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/><link href="~/css/site.css" rel="stylesheet" asp-append-version="true"/></head>
-<body>
-<header class="navbar navbar-expand-lg navbar-light bg-white border-bottom sticky-top"><div class="container-fluid px-lg-5"><a href="/" class="navbar-brand d-flex align-items-center gap-2"><img src="~/images/logo-ecocircular.png" class="brand-logo" alt="EcoCircular"/><span class="visually-hidden">EcoCircular</span></a><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topNav" aria-controls="topNav" aria-expanded="false" aria-label="Abrir menú"><span class="navbar-toggler-icon"></span></button><div class="collapse navbar-collapse" id="topNav"><ul class="navbar-nav mx-auto gap-lg-2"><li class="nav-item"><a class="nav-link" href="/">Inicio</a></li><li class="nav-item"><a class="nav-link" href="/Publicaciones">Materiales</a></li><li class="nav-item"><a class="nav-link" href="/CentrosAcopio/Mapa">Mapa</a></li><li class="nav-item"><a class="nav-link" href="/Cooperativas">Cooperativas</a></li><li class="nav-item"><a class="nav-link" href="/Estadisticas">Impacto</a></li></ul><div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-success btn-sm" href="/Cuenta/Ingresar">Ingresar</a><a class="btn btn-success btn-sm" href="/Cuenta/Registro">Crear cuenta</a></div></div></div></header>
-@if (isAdmin || isCoop) { <div class="container-fluid"><div class="row"><aside class="col-lg-2 sidebar py-4">@if(isAdmin){<h6>Administración</h6><a href="/Administracion">Resumen</a><a href="/Administracion/Usuarios">Usuarios</a><a href="/Administracion/Materiales">Materiales</a><a href="/Administracion/Publicaciones">Publicaciones</a><a href="/Administracion/Cooperativas">Cooperativas</a><a href="/Administracion/Centros">Centros</a><a href="/Administracion/Movimientos">Reciclaje</a><a href="/Administracion/Factores">Factores</a><a href="/Administracion/Reportes">Reportes</a><a href="/Administracion/Auditoria">Auditoría</a><a href="/Administracion/Errores">Errores</a>}else{<h6>Cooperativa</h6><a href="/PanelCooperativa">Resumen</a><a href="/PanelCooperativa/MiOrganizacion">Mi organización</a><a href="/PanelCooperativa/MisCentros">Mis centros</a><a href="/PanelCooperativa/Recolecciones">Recolecciones</a><a href="/PanelCooperativa/EntregaDirecta">Entrega directa</a><a href="/PanelCooperativa/Materiales">Materiales</a><a href="/PanelCooperativa/Reportes">Reportes</a>}</aside><main class="col-lg-10 px-lg-5 py-4">@RenderBody()</main></div></div> } else { <main>@RenderBody()</main> }
-<footer class="border-top bg-white mt-5"><div class="container py-4 d-flex flex-column flex-md-row justify-content-between gap-2 small text-muted"><span>EcoCircular · Proyecto académico UIA</span><span>Reutilizar · Compartir · Reciclar</span></div></footer>
-<div id="notice" class="toast align-items-center text-bg-secondary border-0 position-fixed bottom-0 end-0 m-3" role="status" aria-live="polite"><div class="d-flex"><div class="toast-body">Prototipo visual: esta operación se conectará al backend en la siguiente fase.</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button></div></div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="~/js/site.js" asp-append-version="true"></script>@await RenderSectionAsync("Scripts", required: false)</body></html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@pageTitle · EcoCircular</title>
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="~/css/site.css" rel="stylesheet" asp-append-version="true" />
+</head>
+<body class="@(role != null ? "role-" + role : "public")">
+
+@if (role != null)
+{
+    <div class="shell">
+        <aside class="sb offcanvas-lg offcanvas-start" tabindex="-1" id="sideNav" aria-label="Menú del panel">
+            <div class="sb-inner">
+                <div class="d-flex d-lg-none justify-content-end">
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sideNav" aria-label="Cerrar menú"></button>
+                </div>
+                <a href="/" class="logo" aria-label="EcoCircular, ir al inicio"><img src="~/images/logo-ecocircular-nav.webp" alt="EcoCircular" /></a>
+                <nav>
+                    @foreach (var item in nav)
+                    {
+                        if (item.Href == null)
+                        {
+                            <div class="grp">@item.Text</div>
+                        }
+                        else
+                        {
+                            <a href="@item.Href" class="@Active(item.Href, rootPaths)"><i class="bi bi-@item.Icon"></i>@item.Text</a>
+                        }
+                    }
+                </nav>
+                <div class="help mt-4"><strong>@helpTitle</strong>@helpText</div>
+                <a href="/" class="back-site"><i class="bi bi-arrow-left"></i>Volver al sitio</a>
+            </div>
+        </aside>
+
+        <div class="main">
+            <header class="topbar">
+                <button class="ibtn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sideNav" aria-controls="sideNav" aria-label="Abrir menú"><i class="bi bi-list"></i></button>
+                <div class="me-auto">
+                    <h1>@pageTitle</h1>
+                    @if (!string.IsNullOrEmpty(subtitle))
+                    {
+                        <div class="hello">@subtitle</div>
+                    }
+                </div>
+                <label class="search"><i class="bi bi-search"></i><input type="search" placeholder="Buscar" aria-label="Buscar" /></label>
+                <button class="ibtn" type="button" aria-label="Notificaciones" data-prototype-click><i class="bi bi-bell"></i><span class="dot"></span></button>
+                <div class="me">
+                    <span class="av"><i class="bi bi-person"></i></span>
+                    <div><strong>@roleUser</strong><small>@roleName</small></div>
+                </div>
+            </header>
+            <main class="content">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+}
+else
+{
+    <div class="bandera"></div>
+    <header class="eco-nav sticky-top">
+        <nav class="navbar navbar-expand-lg py-2">
+            <div class="container-fluid px-lg-5">
+                <a href="/" class="navbar-brand logo" aria-label="EcoCircular, inicio"><img src="~/images/logo-ecocircular-nav.webp" alt="EcoCircular" /></a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topNav" aria-controls="topNav" aria-expanded="false" aria-label="Abrir menú"><span class="navbar-toggler-icon"></span></button>
+                <div class="collapse navbar-collapse" id="topNav">
+                    <ul class="navbar-nav mx-auto">
+                        <li class="nav-item"><a class="nav-link @Active("/", publicExact)" href="/">Inicio</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("/Publicaciones", publicExact)" href="/Publicaciones">Materiales</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("/CentrosAcopio", publicExact)" href="/CentrosAcopio/Mapa">Mapa de centros</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("/Cooperativas", publicExact)" href="/Cooperativas">Cooperativas</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("/Estadisticas", publicExact)" href="/Estadisticas">Impacto</a></li>
+                    </ul>
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <a class="btn btn-link-eco me-2" href="/Cuenta/Ingresar">Ingresar</a>
+                        <a class="btn btn-eco" href="/Publicaciones/Crear"><i class="bi bi-plus-lg me-1"></i>Publicar material</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        @RenderBody()
+    </main>
+
+    <footer class="eco-footer">
+        <div class="bandera"></div>
+        <div class="container py-5">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <span class="logo-wrap"><img src="~/images/logo-ecocircular-nav.webp" alt="EcoCircular" /></span>
+                    <p class="small mb-0 mt-3">Plataforma de economía circular para Costa Rica. Proyecto académico, Universidad Internacional de las Américas.</p>
+                </div>
+                <div class="col-6 col-lg-2"><h6>Reciclar</h6><a href="/CentrosAcopio/Mapa">Mapa de centros</a><a href="/Publicaciones">Materiales</a><a href="/Recolecciones/Solicitar">Solicitar recolección</a></div>
+                <div class="col-6 col-lg-2"><h6>Comunidad</h6><a href="/Cooperativas">Cooperativas</a><a href="/Estadisticas">Impacto</a></div>
+                <div class="col-6 col-lg-2"><h6>Cuenta</h6><a href="/Cuenta/Ingresar">Ingresar</a><a href="/Cuenta/Registro">Crear cuenta</a></div>
+                <div class="col-6 col-lg-2"><h6>Espacios (vista previa)</h6><a href="/Usuario">Ciudadano</a><a href="/PanelCooperativa">Cooperativa</a><a href="/Administracion">Administración</a></div>
+            </div>
+        </div>
+    </footer>
+}
+
+<div id="notice" class="toast align-items-center text-bg-dark border-0 position-fixed bottom-0 end-0 m-3" role="status" aria-live="polite">
+    <div class="d-flex">
+        <div class="toast-body">Prototipo visual: esta operación se conectará al backend en la siguiente fase.</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
