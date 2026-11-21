@@ -50,6 +50,12 @@ public sealed class IntercambiosApiController : ControllerBase
         await Responder(await _intercambios.OfertarAsync(UsuarioId,r,ct),"Ofertas","Crear");
     [Authorize(Roles="Ciudadano,Cooperativa"),HttpGet("mis-ofertas")]
     public Task<List<OfertaDto>> MisOfertas(CancellationToken ct)=>_intercambios.MisOfertasAsync(UsuarioId,ct);
+    [Authorize(Roles="Ciudadano,Cooperativa"),HttpGet("ofertas/{id:int}")]
+    public async Task<IActionResult> DetalleOferta(int id,CancellationToken ct)
+    {
+        var oferta=(await _intercambios.MisOfertasAsync(UsuarioId,ct)).FirstOrDefault(x=>x.IdOferta==id);
+        return oferta is null?NotFound():Ok(oferta);
+    }
     [Authorize(Roles="Ciudadano,Cooperativa"),HttpPatch("ofertas/{id:int}/cancelar"),ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelarOferta(int id,CancellationToken ct)=>
         await Responder(await _intercambios.CancelarOfertaAsync(id,UsuarioId,ct),"Ofertas","Cancelar");
@@ -61,6 +67,12 @@ public sealed class IntercambiosApiController : ControllerBase
         await Responder(await _intercambios.AceptarAsync(id,UsuarioId,ct),"Intercambios","Acordar");
     [Authorize(Roles="Ciudadano,Cooperativa"),HttpGet("mis-intercambios")]
     public Task<List<IntercambioDto>> MisIntercambios(CancellationToken ct)=>_intercambios.MisIntercambiosAsync(UsuarioId,ct);
+    [Authorize(Roles="Ciudadano,Cooperativa"),HttpGet("acuerdos/{id:int}")]
+    public async Task<IActionResult> DetalleIntercambio(int id,CancellationToken ct)
+    {
+        var intercambio=(await _intercambios.MisIntercambiosAsync(UsuarioId,ct)).FirstOrDefault(x=>x.IdIntercambio==id);
+        return intercambio is null?NotFound():Ok(intercambio);
+    }
     [Authorize(Roles="Ciudadano"),HttpPost("acuerdos/{id:int}/completar"),ValidateAntiForgeryToken]
     public async Task<IActionResult> Completar(int id,[FromBody] IntercambioCerrarRequest r,CancellationToken ct)=>
         await Responder(await _intercambios.CompletarAsync(id,UsuarioId,r,ct),"Intercambios","Completar");

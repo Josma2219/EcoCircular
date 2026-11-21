@@ -13,6 +13,13 @@ public sealed class ImpactoApiController : ControllerBase
  [Authorize(Roles="Cooperativa"),HttpGet("mi-cooperativa")]public async Task<IActionResult> ResumenCoop([FromQuery]DateTime? desde,[FromQuery]DateTime? hasta,CancellationToken ct){var id=int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);var co=await _org.CooperativaDelUsuario(id,ct);if(co is null or 0)return NotFound();try{return Ok(await _s.Resumen(desde,hasta,null,co,ct));}catch(ArgumentException e){return BadRequest(new{mensaje=e.Message});}}
  [Authorize(Roles="Administrador"),HttpGet("factores")]public Task<List<Dictionary<string,object?>>> Factores(CancellationToken ct)=>_s.Factores(ct);
  [Authorize(Roles="Administrador"),HttpPost("factores"),ValidateAntiForgeryToken]public async Task<IActionResult> Factor([FromBody]FactorGuardar r,CancellationToken ct){if(!await _s.GuardarFactor(r,ct))return BadRequest(new{mensaje="Datos inválidos."});await _a.RegistrarAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),"FactoresImpacto",null,"Crear","Factor ambiental");return Ok();}
+ [Authorize(Roles="Administrador"),HttpPut("factores/{id:int}"),ValidateAntiForgeryToken]
+ public async Task<IActionResult> EditarFactor(int id,[FromBody]FactorGuardar r,CancellationToken ct)
+ {
+   if(!await _s.EditarFactor(id,r,ct))return BadRequest(new{mensaje="Factor inexistente, datos inválidos o vigencia superpuesta."});
+   await _a.RegistrarAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),"FactoresImpacto",id.ToString(),"Editar","Factor ambiental");
+   return Ok();
+ }
  [Authorize(Roles="Administrador"),HttpGet("auditoria")]public Task<List<Dictionary<string,object?>>> Auditoria(CancellationToken ct)=>_s.Auditoria(ct);
  [Authorize(Roles="Administrador"),HttpGet("errores")]public Task<List<Dictionary<string,object?>>> Errores(CancellationToken ct)=>_s.Errores(ct);
  [Authorize(Roles="Administrador"),HttpGet("movimientos")]public Task<List<Dictionary<string,object?>>> Movimientos(CancellationToken ct)=>_s.Movimientos(null,ct);

@@ -13,10 +13,13 @@ public sealed class UsuariosApiController : ControllerBase
 {
     private readonly UsuarioService _usuarios;
     private readonly AuditoriaService _auditoria;
-    public UsuariosApiController(UsuarioService usuarios,AuditoriaService auditoria)
+    private readonly SqlStore _db;
+    public UsuariosApiController(UsuarioService usuarios,AuditoriaService auditoria,SqlStore db)
     {
-        _usuarios=usuarios;_auditoria=auditoria;
+        _usuarios=usuarios;_auditoria=auditoria;_db=db;
     }
+    [HttpGet("roles")]
+    public Task<List<object>> Roles(CancellationToken ct)=>_db.QueryAsync("SELECT IdRol,Nombre FROM dbo.Roles ORDER BY IdRol",r=>(object)new {idRol=r.GetByte(0),nombre=r.GetString(1)},ct:ct);
     [HttpGet]
     public Task<List<UsuarioDto>> Listar(CancellationToken ct)=>_usuarios.ListarAsync(ct);
     [HttpPut("{id:int}"),ValidateAntiForgeryToken]

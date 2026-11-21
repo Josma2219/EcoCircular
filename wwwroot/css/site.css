@@ -430,3 +430,8 @@ a { text-decoration: none; }
   .auth-card { padding: 24px; }
   .hero-photo::after { background: linear-gradient(180deg, #fff 0%, rgba(255,255,255,0) 35%); }
 }
+/* Panel de notificaciones contextual sobre el dashboard */
+.eco-notifications{position:fixed;z-index:1100;top:78px;right:16px;max-width:calc(100vw - 32px);width:390px;max-height:65vh;overflow:auto;background:#fff;border:1px solid #e4e9e2;border-radius:14px;padding:18px;color:#182a42}
+.eco-notifications a:hover{text-decoration:underline!important}
+.topbar .search{min-width:190px;max-width:430px}
+@media(max-width:700px){.eco-notifications{top:74px;right:8px;width:calc(100vw - 16px)}}

@@ -11,8 +11,8 @@ public sealed class RecoleccionesService
  public Task<List<Dictionary<string,object?>>> MisSolicitudes(int user,CancellationToken ct)=>_db.QueryAsync(@"SELECT s.*,m.Nombre Material,c.Nombre Centro FROM dbo.SolicitudesRecoleccion s JOIN dbo.Materiales m ON s.IdMaterial=m.IdMaterial JOIN dbo.CentrosAcopio c ON c.IdCentro=s.IdCentro WHERE s.IdUsuario=@u ORDER BY s.FechaCreacion DESC",Map,P(("@u",user)),ct);
  public Task<List<Dictionary<string,object?>>> PendientesCooperativa(int coop,CancellationToken ct)=>_db.QueryAsync(@"SELECT s.*,m.Nombre Material,c.Nombre Centro,u.Nombre+' '+u.Apellidos Solicitante FROM dbo.SolicitudesRecoleccion s JOIN dbo.CentrosAcopio c ON c.IdCentro=s.IdCentro JOIN dbo.Materiales m ON m.IdMaterial=s.IdMaterial JOIN dbo.Usuarios u ON u.IdUsuario=s.IdUsuario WHERE c.IdCooperativa=@co ORDER BY s.FechaCreacion DESC",Map,P(("@co",coop)),ct);
  public async Task<int> Crear(int user,SolicitudGuardar r,CancellationToken ct){
-   if(r.CantidadEstimada<=0)return 0;
-   var valid=await _db.ScalarAsync<int>("SELECT COUNT(*) FROM dbo.CentrosAcopio c JOIN dbo.MaterialesAceptadosCentro a ON a.IdCentro=c.IdCentro WHERE c.Activo=1 AND c.IdCentro=@c AND a.IdMaterial=@m",P(("@c",r.IdCentro),("@m",r.IdMaterial)),ct);
+   if(r.CantidadEstimada<=0 || r.IdUnidad<=0 || (r.FechaSolicitada.HasValue && r.FechaSolicitada.Value.Date<DateTime.UtcNow.Date))return 0;
+   var valid=await _db.ScalarAsync<int>("SELECT COUNT(*) FROM dbo.CentrosAcopio c JOIN dbo.MaterialesAceptadosCentro a ON a.IdCentro=c.IdCentro JOIN dbo.UnidadesMedida un ON un.IdUnidad=@un WHERE c.Activo=1 AND c.IdCentro=@c AND a.IdMaterial=@m",P(("@c",r.IdCentro),("@m",r.IdMaterial),("@un",r.IdUnidad)),ct);
    if(valid==0)return 0;
    return await _db.ScalarAsync<int>(@"INSERT dbo.SolicitudesRecoleccion(IdUsuario,IdCentro,IdMaterial,IdUnidad,CantidadEstimada,FechaSolicitada,Observaciones) OUTPUT INSERTED.IdSolicitud VALUES(@u,@c,@m,@un,@can,@fecha,@obs)",P(("@u",user),("@c",r.IdCentro),("@m",r.IdMaterial),("@un",r.IdUnidad),("@can",r.CantidadEstimada),("@fecha",r.FechaSolicitada?.Date),("@obs",r.Observaciones)),ct);
  }
@@ -25,11 +25,11 @@ public sealed class RecoleccionesService
     if(r.PesoKg<=0)return false;
     await using var c=new SqlConnection(_cadena);await c.OpenAsync(ct);await using var tx=await c.BeginTransactionAsync(IsolationLevel.Serializable,ct);
     try{
-       var cmd=new SqlCommand(@"UPDATE s SET Estado='Completada' OUTPUT inserted.IdMaterial,inserted.IdCentro FROM dbo.SolicitudesRecoleccion s JOIN dbo.CentrosAcopio ce ON ce.IdCentro=s.IdCentro JOIN dbo.MiembrosCooperativa mi ON mi.IdCooperativa=ce.IdCooperativa AND mi.Activo=1 WHERE mi.IdUsuario=@u AND s.IdSolicitud=@id AND s.Estado='Aceptada' AND NOT EXISTS(SELECT 1 FROM dbo.MovimientosReciclaje mv WHERE mv.IdSolicitud=s.IdSolicitud)",c,(SqlTransaction)tx);
-       cmd.Parameters.AddRange(P(("@u",user),("@id",id))); int material,centro;
-       await using(var rd=await cmd.ExecuteReaderAsync(ct)){if(!await rd.ReadAsync(ct)){await rd.DisposeAsync();await tx.RollbackAsync(ct);return false;}material=rd.GetInt32(0);centro=rd.GetInt32(1);}
+       var cmd=new SqlCommand(@"UPDATE s SET Estado='Completada' OUTPUT inserted.IdMaterial,inserted.IdCentro,inserted.IdUsuario FROM dbo.SolicitudesRecoleccion s JOIN dbo.CentrosAcopio ce ON ce.IdCentro=s.IdCentro JOIN dbo.MiembrosCooperativa mi ON mi.IdCooperativa=ce.IdCooperativa AND mi.Activo=1 WHERE mi.IdUsuario=@u AND s.IdSolicitud=@id AND s.Estado='Aceptada' AND NOT EXISTS(SELECT 1 FROM dbo.MovimientosReciclaje mv WHERE mv.IdSolicitud=s.IdSolicitud)",c,(SqlTransaction)tx);
+       cmd.Parameters.AddRange(P(("@u",user),("@id",id))); int material,centro,solicitante;
+       await using(var rd=await cmd.ExecuteReaderAsync(ct)){if(!await rd.ReadAsync(ct)){await rd.DisposeAsync();await tx.RollbackAsync(ct);return false;}material=rd.GetInt32(0);centro=rd.GetInt32(1);solicitante=rd.GetInt32(2);}
        await using(var insert=new SqlCommand("INSERT dbo.MovimientosReciclaje(IdMaterial,IdCentro,IdUsuario,IdSolicitud,PesoKg,Origen,Observaciones) VALUES(@m,@c,@u,@s,@kg,'Recoleccion',@o)",c,(SqlTransaction)tx)){
-         insert.Parameters.AddRange(P(("@m",material),("@c",centro),("@u",user),("@s",id),("@kg",r.PesoKg),("@o",r.Observaciones)));await insert.ExecuteNonQueryAsync(ct);}
+         insert.Parameters.AddRange(P(("@m",material),("@c",centro),("@u",solicitante),("@s",id),("@kg",r.PesoKg),("@o",r.Observaciones)));await insert.ExecuteNonQueryAsync(ct);}
        await tx.CommitAsync(ct);return true;
     }catch{await tx.RollbackAsync(ct);throw;}
  }

@@ -14,35 +14,24 @@
             <div class="col-lg-7">
                 <h1 class="mb-4">Lo que ya no usás todavía sirve</h1>
                 <p class="lead mb-4">Encontrá el centro de acopio más cercano, publicá materiales para donar o intercambiar y seguí qué pasa con ellos después.</p>
-                <form class="finder" data-prototype-form>
-                    <select class="form-select" aria-label="Material">
-                        <option>¿Qué querés reciclar?</option>
-                        <option>Plástico PET</option>
-                        <option>Cartón</option>
-                        <option>Vidrio</option>
-                        <option>Aluminio</option>
-                    </select>
-                    <input class="form-control" placeholder="Cantón o distrito" aria-label="Ubicación" />
+                <form class="finder" action="/CentrosAcopio/Mapa" method="get" id="ecoFinder">
+                    <select class="form-select" name="material" id="ecoFinderMaterial" aria-label="Material"><option value="">¿Qué querés reciclar?</option></select>
+                    <input class="form-control" name="ubicacion" placeholder="Cantón o distrito" aria-label="Ubicación" maxlength="80" />
                     <button class="btn btn-eco px-4" type="submit"><i class="bi bi-search me-1"></i>Buscar centros</button>
                 </form>
             </div>
             <div class="col-lg-5">
                 <div class="hero-card">
                     <div class="d-flex justify-content-between align-items-start mb-2">
-                        <span class="open">Abierto hasta 4:00 p. m.</span>
-                        <span class="small text-secondary">a 1,2 km</span>
+                        <span class="open">Centros registrados</span>
+                        <span class="small text-secondary">Según ubicación</span>
                     </div>
-                    <h3 class="h4 fw-bold mb-1">Centro de Acopio Municipal</h3>
-                    <p class="text-secondary small mb-3"><i class="bi bi-geo-alt me-1"></i>Curridabat, San José</p>
-                    <div class="d-flex flex-wrap gap-2 mb-4">
-                        <span class="chip"><i class="bi bi-cup-straw"></i>PET</span>
-                        <span class="chip"><i class="bi bi-box-seam"></i>Cartón</span>
-                        <span class="chip"><i class="bi bi-droplet"></i>Vidrio</span>
-                        <span class="chip"><i class="bi bi-lightning"></i>Aluminio</span>
-                    </div>
+                    <h3 class="h4 fw-bold mb-1" id="ecoFeaturedCenter">Consultando centros...</h3>
+                    <p class="text-secondary small mb-3"><i class="bi bi-geo-alt me-1"></i><span id="ecoFeaturedLocation">Ubicaciones verificadas en el directorio</span></p>
+                    <p class="small text-secondary mb-3">Consultá los materiales aceptados en el detalle del centro.</p>
                     <div class="d-flex gap-2">
                         <a class="btn btn-eco flex-fill" href="/CentrosAcopio/Mapa">Cómo llegar</a>
-                        <a class="btn btn-eco-line" href="/CentrosAcopio/Detalle">Detalle</a>
+                        <a class="btn btn-eco-line" id="ecoFeaturedLink" href="/CentrosAcopio">Detalle</a>
                     </div>
                 </div>
             </div>
@@ -55,12 +44,12 @@
 <div class="container materials-strip">
     <div class="wrap">
         <span class="label">Buscar por material</span>
-        <a class="mat" href="/Publicaciones"><i class="bi bi-cup-straw"></i>Plástico PET</a>
-        <a class="mat" href="/Publicaciones"><i class="bi bi-box-seam"></i>Cartón y papel</a>
-        <a class="mat" href="/Publicaciones"><i class="bi bi-droplet"></i>Vidrio</a>
-        <a class="mat" href="/Publicaciones"><i class="bi bi-lightning"></i>Aluminio</a>
-        <a class="mat" href="/Publicaciones"><i class="bi bi-cpu"></i>Electrónicos</a>
-        <a class="mat" href="/Publicaciones"><i class="bi bi-tree"></i>Orgánicos</a>
+        <a class="mat" href="/Publicaciones?buscar=PET"><i class="bi bi-cup-straw"></i>Plástico PET</a>
+        <a class="mat" href="/Publicaciones?buscar=cart%C3%B3n"><i class="bi bi-box-seam"></i>Cartón y papel</a>
+        <a class="mat" href="/Publicaciones?buscar=vidrio"><i class="bi bi-droplet"></i>Vidrio</a>
+        <a class="mat" href="/Publicaciones?buscar=aluminio"><i class="bi bi-lightning"></i>Aluminio</a>
+        <a class="mat" href="/Publicaciones?buscar=electr%C3%B3nico"><i class="bi bi-cpu"></i>Electrónicos</a>
+        <a class="mat" href="/Publicaciones?buscar=org%C3%A1nico"><i class="bi bi-tree"></i>Orgánicos</a>
     </div>
 </div>
 
@@ -127,7 +116,7 @@
         </div>
         <div class="trace-result">
             <i class="bi bi-arrow-repeat fs-2 text-success"></i>
-            <div><div class="big" data-t="r"></div><div class="illus">Contenido ilustrativo; se conectará a los movimientos reales de reciclaje.</div></div>
+            <div><div class="big" data-t="r"></div><div class="illus">Proceso educativo general; no representa el seguimiento de una entrega concreta.</div></div>
         </div>
       </div>
     </div>
@@ -142,12 +131,7 @@
             </div>
             <a class="btn btn-white-line" href="/Publicaciones">Ver todos los materiales</a>
         </div>
-        <div class="row g-4">
-            <div class="col-sm-6 col-lg-3"><a class="pub" href="/Publicaciones/Detalle"><div class="ph" style="background-image:url('https://images.unsplash.com/photo-1764529310915-f73129d29c22?auto=format&fit=crop&w=600&q=70')"><span class="tag tag-don">Donación</span></div><div class="body"><h4>Cartón prensado en pacas</h4><div class="meta"><span><i class="bi bi-boxes me-1"></i>15 kg</span><span><i class="bi bi-geo-alt me-1"></i>San Pablo, Heredia</span></div></div></a></div>
-            <div class="col-sm-6 col-lg-3"><a class="pub" href="/Publicaciones/Detalle"><div class="ph" style="background-image:url('https://images.unsplash.com/photo-1653406384710-08688ec6b979?auto=format&fit=crop&w=600&q=70')"><span class="tag tag-int">Intercambio</span></div><div class="body"><h4>Botellas PET limpias</h4><div class="meta"><span><i class="bi bi-boxes me-1"></i>3 sacos</span><span><i class="bi bi-geo-alt me-1"></i>Curridabat</span></div></div></a></div>
-            <div class="col-sm-6 col-lg-3"><a class="pub" href="/Publicaciones/Detalle"><div class="ph" style="background-image:url('https://images.unsplash.com/photo-1622428051717-dcd8412959de?auto=format&fit=crop&w=600&q=70')"><span class="tag tag-ven">Venta</span></div><div class="body"><h4>Frascos de vidrio con tapa</h4><div class="meta"><span><i class="bi bi-boxes me-1"></i>40 unidades</span><span><i class="bi bi-geo-alt me-1"></i>Tibás</span></div></div></a></div>
-            <div class="col-sm-6 col-lg-3"><a class="pub" href="/Publicaciones/Detalle"><div class="ph" style="background-image:url('https://images.unsplash.com/photo-1561503412-852800622772?auto=format&fit=crop&w=600&q=70')"><span class="tag tag-don">Donación</span></div><div class="body"><h4>Latas de aluminio compactadas</h4><div class="meta"><span><i class="bi bi-boxes me-1"></i>8 kg</span><span><i class="bi bi-geo-alt me-1"></i>Alajuela centro</span></div></div></a></div>
-        </div>
+        <div class="row g-4" id="ecoFeaturedPubs"><div class="col-12"><p>Cargando publicaciones...</p></div></div>
     </div>
 </section>
 
@@ -157,14 +141,14 @@
         <div class="row g-5 align-items-end">
             <div class="col-lg-5">
                 <h2>Lo que la comunidad ya recuperó</h2>
-                <p class="mb-4">Cada entrega registrada suma al impacto de tu cantón. Datos de ejemplo hasta conectar las estadísticas.</p>
+                <p class="mb-4">Cada entrega registrada suma al impacto ambiental. Datos basados en movimientos registrados.</p>
                 <a class="btn btn-light" href="/Estadisticas">Ver impacto ambiental</a>
             </div>
             <div class="col-lg-7">
                 <div class="row g-4">
-                    <div class="col-sm-4 fig"><strong>12,4 t</strong><span>de material recuperado este año</span></div>
-                    <div class="col-sm-4 fig"><strong>38</strong><span>centros de acopio en el mapa</span></div>
-                    <div class="col-sm-4 fig"><strong>9</strong><span>cooperativas participando</span></div>
+                    <div class="col-sm-4 fig"><strong id="ecoStatKg">—</strong><span>de material recuperado este año</span></div>
+                    <div class="col-sm-4 fig"><strong id="ecoStatCenters">—</strong><span>centros de acopio en el mapa</span></div>
+                    <div class="col-sm-4 fig"><strong id="ecoStatCoops">—</strong><span>cooperativas participando</span></div>
                 </div>
             </div>
         </div>
@@ -172,8 +156,9 @@
 </section>
 
 @section Scripts {
+<script src="~/js/eco-inicio.js" asp-append-version="true"></script>
 <script>
-    // Trazabilidad: contenido fijo por ahora (pendiente de conectar a movimientos reales)
+    // Guía educativa general sobre el procesamiento de materiales (no es trazabilidad individual).
     (() => {
         const TRACE = {
             pet: { a: "Llevás las botellas limpias y sin tapa a un centro de acopio o pedís una recolección.", aw: "Centro de acopio", c: "Se separan por color, se compactan en pacas y se trituran en hojuelas.", cw: "Cooperativa de reciclaje", n: "La hojuela lavada se convierte en fibra textil, láminas o nuevas botellas.", nw: "Planta recicladora", r: "Botella PET → hojuela → fibra para ropa o nuevos envases" },

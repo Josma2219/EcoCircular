@@ -207,8 +207,15 @@ public sealed class IntercambioService
             await r.CloseAsync();
             if(estado!="Acordado" || (usuario!=dueño && usuario!=interesado))
             {await tx.RollbackAsync(ct);return OperacionResultado.Error("No tenés permiso para cancelar el intercambio.");}
-            await Exec(c,tx,"UPDATE dbo.Intercambios SET Estado='Cancelado' WHERE IdIntercambio=@i",ct,SqlStore.P("@i",intercambio));
-            await Exec(c,tx,"UPDATE dbo.Publicaciones SET Estado='Disponible',FechaActualizacion=SYSUTCDATETIME() WHERE IdPublicacion=@p AND Estado='Reservada'",ct,SqlStore.P("@p",pub));
+            // La oferta aceptada deja de estar vigente cuando se cancela el acuerdo.
+            // Las ofertas rechazadas previamente no se reactivan de forma automática.
+            var liberada=await Exec(c,tx,"UPDATE dbo.Publicaciones SET Estado='Disponible',FechaActualizacion=SYSUTCDATETIME() WHERE IdPublicacion=@p AND Estado='Reservada'",ct,SqlStore.P("@p",pub));
+            if(liberada!=1){await tx.RollbackAsync(ct);return OperacionResultado.Error("La publicación no está reservada; revisá el estado antes de cancelar.");}
+            var oferta=await Exec(c,tx,@"UPDATE dbo.Ofertas SET Estado='Cancelada',FechaRespuesta=SYSUTCDATETIME()
+               WHERE Estado='Aceptada' AND IdOferta=(SELECT IdOferta FROM dbo.Intercambios WHERE IdIntercambio=@i)",ct,SqlStore.P("@i",intercambio));
+            if(oferta!=1){await tx.RollbackAsync(ct);return OperacionResultado.Error("La oferta aceptada no está vigente.");}
+            var cambio=await Exec(c,tx,"UPDATE dbo.Intercambios SET Estado='Cancelado' WHERE IdIntercambio=@i AND Estado='Acordado'",ct,SqlStore.P("@i",intercambio));
+            if(cambio!=1){await tx.RollbackAsync(ct);return OperacionResultado.Error("El acuerdo ya cambió de estado.");}
             await tx.CommitAsync(ct);
             return OperacionResultado.Ok("Acuerdo cancelado. La publicación vuelve a estar disponible.",intercambio);
         }

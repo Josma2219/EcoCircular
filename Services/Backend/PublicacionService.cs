@@ -45,7 +45,7 @@ public sealed class PublicacionService
         // OFFSET tiene que mantenerse en rango de int para SQL Server.
         var salto = (int)Math.Min((long)(pagina - 1) * tamano, int.MaxValue);
         var where = @" WHERE p.Estado='Disponible' AND m.Activo=1 AND cm.Activa=1
-            AND (@texto IS NULL OR p.Titulo LIKE '%' + @texto + '%' OR p.Descripcion LIKE '%' + @texto + '%')
+            AND (@texto IS NULL OR p.Titulo LIKE '%' + @texto + '%' OR p.Descripcion LIKE '%' + @texto + '%' OR m.Nombre LIKE '%' + @texto + '%' OR cm.Nombre LIKE '%' + @texto + '%')
             AND (@categoria IS NULL OR m.IdCategoria=@categoria)
             AND (@material IS NULL OR p.IdMaterial=@material)
             AND (@provincia IS NULL OR p.Provincia=@provincia)

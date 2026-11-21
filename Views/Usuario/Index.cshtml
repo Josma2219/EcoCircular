@@ -3,10 +3,11 @@
     ViewData["Subtitle"] = "Esto es lo que pasó con tus materiales.";
 }
 
+<div data-eco-user-dashboard>
 <!-- Zona 1: lo urgente -->
 <div class="alert-x">
     <span class="pi"><i class="bi bi-exclamation-lg"></i></span>
-    <div class="flex-fill"><strong>2 ofertas esperan tu respuesta.</strong> <span class="text-secondary">La más antigua vence mañana.</span></div>
+    <div class="flex-fill"><strong><span id="ecoUserAlert">Consultando ofertas...</span></strong> </div>
     <a class="btn-link-eco" href="/Ofertas/Recibidas">Revisar ofertas</a>
 </div>
 
@@ -17,29 +18,29 @@
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="k">Tu impacto este año</div>
-                    <div class="v">46 kg</div>
+                    <div class="v"><span id="ecoUserKg">—</span></div>
                     <div class="k">de material que no llegó al relleno sanitario</div>
                 </div>
                 <i class="bi bi-tree fs-1 opacity-75"></i>
             </div>
             <div class="mt-3">
-                <div class="d-flex justify-content-between small"><span>Nivel Brote</span><span>Faltan 4 kg para Árbol</span></div>
-                <div class="prog"><i style="width:82%"></i></div>
+                <div class="d-flex justify-content-between small"><span>Material recuperado</span><span>Basado en entregas registradas</span></div>
+                <div class="prog"><i style="width:0%"></i></div>
             </div>
             <div class="row-mini">
-                <div><b>7</b><span>intercambios</span></div>
-                <div><b>3</b><span>publicaciones activas</span></div>
-                <div><b>1</b><span>recolección programada</span></div>
+                <div><b id="ecoUserExchanges">—</b><span>intercambios</span></div>
+                <div><b id="ecoUserPubs">—</b><span>publicaciones activas</span></div>
+                <div><b id="ecoUserPickups">—</b><span>recolección programada</span></div>
             </div>
             <div class="flag"></div>
         </div>
     </div>
     <div class="col-xl-7">
         <div class="row g-4 h-100">
-            <div class="col-sm-6"><div class="kpi"><div class="top"><div><div class="lbl">Kg entregados este mes</div><div class="val">8 kg</div></div><span class="ic ic-g"><i class="bi bi-box-seam"></i></span></div><div class="trend"><b class="up"><i class="bi bi-arrow-up-right"></i> +3 kg</b> que el mes pasado</div></div></div>
-            <div class="col-sm-6"><div class="kpi"><div class="top"><div><div class="lbl">Ofertas recibidas</div><div class="val">5</div></div><span class="ic ic-b"><i class="bi bi-inbox"></i></span></div><div class="trend"><b class="up"><i class="bi bi-arrow-up-right"></i> +2</b> esta semana</div></div></div>
-            <div class="col-sm-6"><div class="kpi"><div class="top"><div><div class="lbl">Publicaciones vistas</div><div class="val">128</div></div><span class="ic ic-y"><i class="bi bi-eye"></i></span></div><div class="trend"><b class="up"><i class="bi bi-arrow-up-right"></i> +18 %</b> esta semana</div></div></div>
-            <div class="col-sm-6"><div class="kpi"><div class="top"><div><div class="lbl">Ofertas por vencer</div><div class="val">2</div></div><span class="ic ic-r"><i class="bi bi-clock"></i></span></div><div class="trend"><b class="down"><i class="bi bi-arrow-down-right"></i> 1</b> vence mañana</div></div></div>
+            <div class="col-sm-6"><div class="kpi"><div class="top"><div><div class="lbl">Kg entregados este mes</div><div class="val" id="ecoUserKgMonth">—</div></div><span class="ic ic-g"><i class="bi bi-box-seam"></i></span></div></div></div>
+            <div class="col-sm-6"><div class="kpi"><div class="top"><div><div class="lbl">Ofertas recibidas</div><div class="val" id="ecoUserOffers">—</div></div><span class="ic ic-b"><i class="bi bi-inbox"></i></span></div></div></div>
+            <div class="col-sm-6"><div class="kpi"><div class="top"><div><div class="lbl">Publicaciones registradas</div><div class="val" id="ecoUserPubsAll">—</div></div><span class="ic ic-y"><i class="bi bi-eye"></i></span></div></div></div>
+            <div class="col-sm-6"><div class="kpi"><div class="top"><div><div class="lbl">Ofertas pendientes</div><div class="val" id="ecoUserPending">—</div></div><span class="ic ic-r"><i class="bi bi-clock"></i></span></div></div></div>
         </div>
     </div>
 </div>
@@ -48,7 +49,7 @@
 <div class="row g-4 mb-4">
     <div class="col-xl-8">
         <div class="card-x">
-            <div class="cx-head"><h2>Lo que entregaste por mes (kg)</h2><div class="seg"><button type="button">Semana</button><button type="button" class="on">Mes</button><button type="button">Año</button></div></div>
+            <div class="cx-head"><h2>Lo que entregaste por mes (kg)</h2></div>
             <div class="chart-area"><canvas id="chartArea" aria-label="Kilos entregados por mes" role="img"></canvas></div>
         </div>
     </div>
@@ -56,12 +57,7 @@
         <div class="card-x">
             <div class="cx-head"><h2>Por material</h2></div>
             <div class="chart-donut"><canvas id="chartDonut" aria-label="Distribución por material" role="img"></canvas></div>
-            <ul class="donut-legend">
-                <li><i style="background:#3D7FC1"></i>PET<b>39 %</b></li>
-                <li><i style="background:#B88A4E"></i>Cartón<b>33 %</b></li>
-                <li><i style="background:#4E9A2B"></i>Vidrio<b>20 %</b></li>
-                <li><i style="background:#8A94A6"></i>Aluminio<b>9 %</b></li>
-            </ul>
+            <ul class="donut-legend" id="ecoUserMaterialLegend"></ul>
         </div>
     </div>
 </div>
@@ -74,11 +70,7 @@
             <div class="table-responsive">
                 <table class="tbl">
                     <thead><tr><th>Material</th><th>Tipo</th><th>Ofertas</th><th>Estado</th><th></th></tr></thead>
-                    <tbody>
-                        <tr><td><span class="who"><span class="a" style="background:#B88A4E22;color:#B88A4E"><i class="bi bi-box-seam"></i></span>Cajas de cartón</span></td><td>Donación</td><td>2</td><td><span class="st st-pend">Por responder</span></td><td class="text-end"><a class="act-btn" href="/Publicaciones/Detalle">Abrir</a></td></tr>
-                        <tr><td><span class="who"><span class="a" style="background:#3D7FC122;color:#3D7FC1"><i class="bi bi-cup-straw"></i></span>Botellas PET</span></td><td>Intercambio</td><td>1</td><td><span class="st st-ruta">En acuerdo</span></td><td class="text-end"><a class="act-btn" href="/Publicaciones/Detalle">Abrir</a></td></tr>
-                        <tr><td><span class="who"><span class="a" style="background:#4E9A2B22;color:#4E9A2B"><i class="bi bi-droplet"></i></span>Frascos de vidrio</span></td><td>Venta</td><td>0</td><td><span class="st st-ok">Publicada</span></td><td class="text-end"><a class="act-btn" href="/Publicaciones/Detalle">Abrir</a></td></tr>
-                    </tbody>
+                    <tbody id="ecoUserPubRows"><tr><td colspan="5">Cargando...</td></tr></tbody>
                 </table>
             </div>
         </div>
@@ -86,23 +78,10 @@
     <div class="col-xl-4">
         <div class="card-x">
             <div class="cx-head"><h2>Actividad reciente</h2></div>
-            <ul class="feed">
-                <li><span class="fi ic-b"><i class="bi bi-inbox"></i></span><div><strong>Nueva oferta por tus cajas</strong><small>Taller Raíces, hace 2 h</small></div></li>
-                <li><span class="fi ic-g"><i class="bi bi-truck"></i></span><div><strong>Recolección confirmada</strong><small>Viernes, 9:00 a. m.</small></div></li>
-                <li><span class="fi ic-g"><i class="bi bi-check2-circle"></i></span><div><strong>Entrega registrada</strong><small>Centro Municipal</small></div><span class="amt up">+6 kg</span></li>
-                <li><span class="fi ic-r"><i class="bi bi-clock"></i></span><div><strong>Oferta por vencer</strong><small>Botellas PET</small></div><span class="amt down">Mañana</span></li>
-            </ul>
+            <ul class="feed" id="ecoUserFeed"></ul>
         </div>
     </div>
 </div>
 
-@section Scripts {
-<script>
-    // Datos de ejemplo. Al conectar el backend, se reemplazan por los del modelo serializado a JSON.
-    EcoCharts.area('chartArea',
-        ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Set','Oct','Nov','Dic'],
-        [2, 3, 2, 5, 4, 6, 3, 5, 4, 7, 8, 6], 'kg');
-    EcoCharts.donut('chartDonut', ['PET','Cartón','Vidrio','Aluminio'], [18, 15, 9, 4],
-        ['#3D7FC1','#B88A4E','#4E9A2B','#8A94A6'], '46 kg', 'en total');
-</script>
-}
+</div>
+@section Scripts {<script src="~/js/eco-usuario.js" asp-append-version="true"></script>}

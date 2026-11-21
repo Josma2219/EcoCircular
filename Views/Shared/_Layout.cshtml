@@ -133,8 +133,8 @@
                         <div class="hello">@subtitle</div>
                     }
                 </div>
-                <label class="search"><i class="bi bi-search"></i><input type="search" placeholder="Buscar" aria-label="Buscar" /></label>
-                <button class="ibtn" type="button" aria-label="Notificaciones" data-prototype-click><i class="bi bi-bell"></i><span class="dot"></span></button>
+                <form class="search" action="/Home/Buscar" method="get" role="search"><i class="bi bi-search"></i><input name="q" type="search" placeholder="Buscar materiales, centros o cooperativas" aria-label="Búsqueda global" maxlength="120" required /></form>
+                <button class="ibtn" id="ecoBell" type="button" aria-label="Notificaciones" aria-expanded="false" aria-controls="ecoNotifications"><i class="bi bi-bell"></i><span id="ecoBellCount" class="badge rounded-pill bg-danger d-none" aria-label="Sin leer"></span></button><div id="ecoNotifications" class="eco-notifications shadow-lg d-none" role="region" aria-label="Notificaciones"><div class="d-flex align-items-center justify-content-between mb-2"><strong>Notificaciones</strong><button type="button" class="btn btn-sm btn-outline-success" id="ecoReadAll">Marcar todas leídas</button></div><div id="ecoNotificationList" class="small">Cargando...</div></div>
                 <div class="me">
                     <span class="av"><i class="bi bi-person"></i></span>
                     <div><strong>@roleUser</strong><small>@roleName</small></div>
@@ -197,12 +197,7 @@ else
     </footer>
 }
 
-<div id="notice" class="toast align-items-center text-bg-dark border-0 position-fixed bottom-0 end-0 m-3" role="status" aria-live="polite">
-    <div class="d-flex">
-        <div class="toast-body">Prototipo visual: esta operación se conectará al backend en la siguiente fase.</div>
-        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
-    </div>
-</div>
+
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
@@ -210,6 +205,7 @@ else
 <script src="~/js/ecocircular-api.js" asp-append-version="true"></script>
 <script>document.getElementById("logoutForm")?.addEventListener("submit", async e => {e.preventDefault();try {await EcoApi.request("seguridad/salir","POST");location.href="/";}catch(err){alert(err.message);}});</script>
 <script src="~/js/eco-modulos.js" asp-append-version="true"></script>
+<script src="~/js/eco-portal.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -1,0 +1,9 @@
+@{ ViewData["Title"]="Buscar en EcoCircular"; var termino = Context.Request.Query["q"].ToString(); }
+<section class="container py-5">
+ <h1>Buscar en EcoCircular</h1>
+ <p class="text-muted">Encontrá publicaciones, centros de acopio y cooperativas registradas.</p>
+ <form id="ecoGlobalForm" class="d-flex gap-2 mb-4" method="get" action="/Home/Buscar"><input name="q" maxlength="120" class="form-control" placeholder="¿Qué necesitás encontrar?" required value="@termino"/><button class="btn btn-success">Buscar</button></form>
+ <div id="ecoGlobalError" class="alert alert-danger d-none"></div>
+ <div id="ecoGlobalResults" aria-live="polite">Buscando...</div>
+</section>
+@section Scripts {<script src="~/js/eco-busqueda.js" asp-append-version="true"></script>}

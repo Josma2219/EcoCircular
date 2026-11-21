@@ -9,5 +9,5 @@ items.innerHTML=r.elementos.map(p=>`<div class="col-md-6 col-xl-4"><article clas
 document.getElementById('catPage').textContent=`Página ${page} · ${total} resultados`;document.getElementById('catPrev').disabled=page<=1;document.getElementById('catNext').disabled=page*12>=total;
 }catch(e){EcoApi.alert(document.getElementById('catError'),e.message);}}
 document.getElementById('catalogForm').addEventListener('submit',e=>{e.preventDefault();page=1;load();});document.getElementById('catPrev').onclick=()=>{if(page>1){page--;load();}};document.getElementById('catNext').onclick=()=>{if(page*12<total){page++;load();}};
-(async()=>{try{const cs=await EcoApi.request('catalogos/categorias');const select=document.getElementById('catCategoria');cs.filter(c=>c.activa).forEach(c=>select.add(new Option(c.nombre,c.idCategoria)));}catch(e){EcoApi.alert(document.getElementById('catError'),e.message);}load();})();})();
+(async()=>{document.getElementById('catBuscar').value=new URLSearchParams(location.search).get('buscar')||'';try{const cs=await EcoApi.request('catalogos/categorias');const select=document.getElementById('catCategoria');cs.filter(c=>c.activa).forEach(c=>select.add(new Option(c.nombre,c.idCategoria)));}catch(e){EcoApi.alert(document.getElementById('catError'),e.message);}load();})();})();
 </script>}

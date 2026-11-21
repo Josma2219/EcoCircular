@@ -1,41 +1,25 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using EcoCircular.Data;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
-namespace EcoCircular.Web.Controllers
+namespace EcoCircular.Web.Controllers;
+
+// Diagnóstico exclusivamente para desarrollo. No revela errores internos.
+[Authorize(Roles = "Administrador")]
+public sealed class PruebaConexionController : Controller
 {
-    public class PruebaConexionController : Controller
+    private readonly EcoCircularContext _context;
+    private readonly IWebHostEnvironment _environment;
+    public PruebaConexionController(EcoCircularContext context, IWebHostEnvironment environment)
+    { _context = context; _environment = environment; }
+
+    [HttpGet]
+    public async Task<IActionResult> Index(CancellationToken ct)
     {
-        private readonly EcoCircularContext _context;
-
-        public PruebaConexionController(EcoCircularContext context)
-        {
-            _context = context;
-        }
-
-        public async Task<IActionResult> Index()
-        {
-            try
-            {
-                bool conexion = await _context.Database.CanConnectAsync();
-
-                if (conexion)
-                {
-                    return Content(
-                        "CONEXIÓN EXITOSA: EcoCircularG5 está conectada correctamente."
-                    );
-                }
-
-                return Content(
-                    "ERROR: No se pudo establecer conexión con EcoCircularG5."
-                );
-            }
-            catch (Exception ex)
-            {
-                return Content(
-                    "ERROR DE CONEXIÓN: " + ex.Message
-                );
-            }
-        }
+        if (!_environment.IsDevelopment()) return NotFound();
+        return await _context.Database.CanConnectAsync(ct)
+            ? Content("Conexión disponible.")
+            : StatusCode(503, "No se pudo establecer conexión.");
     }
 }

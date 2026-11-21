@@ -1,2 +1,9 @@
-@{ ViewData["Title"] = "Gestión de usuarios"; }
-<section class="container-fluid px-lg-4 py-5"><div class="mb-4"><span class="eyebrow">EcoCircular · Prototipo</span><h1 class="fw-bold">Gestión de usuarios</h1><p class="text-muted">Estructura visual inicial para conectar con la base de datos en la siguiente etapa.</p></div><div class="card border-0 shadow-sm p-3"><div class="d-flex justify-content-between flex-wrap gap-2 mb-3"><input class="form-control" style="max-width:330px" placeholder="Buscar registros" aria-label="Buscar registros"/><div class="d-flex gap-2"><a href="/Administracion/EditarCooperativa" class="btn btn-outline-success">Nuevo / editar</a><button class="btn btn-outline-secondary" data-prototype-click>Filtrar</button></div></div><div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>ID</th><th>Registro</th><th>Fecha</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr><td colspan="5" class="py-4 text-center text-muted">Sin registros cargados. Esta tabla se conectará a SQL Server.</td></tr></tbody></table></div><nav aria-label="Paginación"><button class="btn btn-sm btn-outline-secondary" disabled>Anterior</button> <button class="btn btn-sm btn-outline-secondary" disabled>Siguiente</button></nav></div></section>
+@{ ViewData["Title"]="Usuarios registrados"; }
+<section class="container-fluid py-4" data-eco-admin="usuarios">
+<h1 class="h3 mb-3">Usuarios registrados</h1>
+<div class="alert d-none" id="ecoAdminNotice" role="alert"></div>
+<div class="card border-0 shadow-sm p-3 mb-4"><div class="d-flex flex-wrap gap-3 align-items-center justify-content-between mb-3"><input type="search" id="ecoAdminFilter" class="form-control" style="max-width:340px" placeholder="Filtrar registros" aria-label="Filtrar registros"/><button class="btn btn-outline-success" type="button" id="ecoAdminReload">Actualizar</button></div>
+<div class="table-responsive" id="ecoAdminData">Consultando SQL Server...</div></div>
+<div id="ecoAdminEdit"></div>
+</section>
+@section Scripts {<script src="~/js/eco-admin-catalogos.js" asp-append-version="true"></script>}

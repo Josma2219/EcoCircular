@@ -12,18 +12,45 @@ public sealed class OrganizacionesApiController : ControllerBase
  int UsuarioId=>int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
  [HttpGet("cooperativas")] public Task<List<Dictionary<string,object?>>> Cooperativas([FromQuery]string? provincia,CancellationToken ct)=>_s.Cooperativas(provincia,ct);
  [HttpGet("centros")] public Task<List<Dictionary<string,object?>>> Centros([FromQuery]string? provincia,[FromQuery]int? material,[FromQuery]int? cooperativa,CancellationToken ct)=>_s.Centros(provincia,material,cooperativa,ct);
+ [Authorize(Roles="Administrador"),HttpGet("administracion/cooperativas")]
+ public Task<List<Dictionary<string,object?>>> CooperativasAdmin(CancellationToken ct)=>_s.CooperativasAdministracion(ct);
+ [Authorize(Roles="Administrador"),HttpGet("administracion/centros")]
+ public Task<List<Dictionary<string,object?>>> CentrosAdmin(CancellationToken ct)=>_s.CentrosAdministracion(ct);
+ [Authorize(Roles="Cooperativa"),HttpGet("mi-organizacion")]
+ public async Task<IActionResult> MiOrganizacion(CancellationToken ct){var datos=await _s.MiOrganizacion(UsuarioId,ct);return datos.Count==0?NotFound(new{mensaje="No existe una cooperativa activa vinculada."}):Ok(datos[0]);}
+ [Authorize(Roles="Cooperativa"),HttpPut("mi-organizacion"),ValidateAntiForgeryToken]
+ public async Task<IActionResult> EditarMiOrganizacion([FromBody]CooperativaPerfilEditar r,CancellationToken ct){if(!await _s.ActualizarMiOrganizacion(UsuarioId,r,ct))return BadRequest(new{mensaje="Organización no vinculada o datos inválidos."});await _a.RegistrarAsync(UsuarioId,"Cooperativas",null,"Editar","Perfil de mi organización");return Ok();}
  [HttpGet("centros/{id:int}/materiales")] public Task<List<Dictionary<string,object?>>> MatCentro(int id,CancellationToken ct)=>_s.MaterialesCentro(id,ct);
  [HttpGet("cooperativas/{id:int}/materiales")] public Task<List<Dictionary<string,object?>>> MatCoop(int id,CancellationToken ct)=>_s.MaterialesCooperativa(id,ct);
  [Authorize(Roles="Administrador,Cooperativa"),HttpGet("mi-cooperativa")] public async Task<IActionResult> MiCooperativa(CancellationToken ct){var id=await _s.CooperativaDelUsuario(UsuarioId,ct);return id is null or 0?NotFound(new{mensaje="No existe una cooperativa vinculada."}):Ok(new{idCooperativa=id});}
  [Authorize(Roles="Administrador"),HttpGet("cooperativas/{id:int}/miembros")] public Task<List<Dictionary<string,object?>>> Miembros(int id,CancellationToken ct)=>_s.Miembros(id,ct);
  [Authorize(Roles="Administrador"),HttpPost("cooperativas"),ValidateAntiForgeryToken] public async Task<IActionResult> CrearCoop([FromBody]CooperativaGuardar r,CancellationToken ct){var id=await _s.GuardarCooperativa(null,r,ct);await _a.RegistrarAsync(UsuarioId,"Cooperativas",id.ToString(),"Crear",r.Nombre);return Ok(new{id});}
+ [Authorize(Roles="Administrador"),HttpPost("cooperativas/con-responsable"),ValidateAntiForgeryToken]
+ public async Task<IActionResult> CrearConResponsable([FromBody]CooperativaConResponsableGuardar r,CancellationToken ct)
+ {
+   if(r.Cooperativa is null || r.IdResponsable<=0)return BadRequest(new{mensaje="Se requiere cooperativa y responsable válido."});
+   var id=await _s.CrearConResponsable(r.Cooperativa,r.IdResponsable,r.Cargo,ct);
+   if(id==0)return BadRequest(new{mensaje="El responsable debe ser un usuario activo con rol Cooperativa."});
+   await _a.RegistrarAsync(UsuarioId,"Cooperativas",id.ToString(),"Crear","Alta de cooperativa con responsable");
+   return Ok(new{id});
+ }
  [Authorize(Roles="Administrador"),HttpPut("cooperativas/{id:int}"),ValidateAntiForgeryToken] public async Task<IActionResult> EditarCoop(int id,[FromBody]CooperativaGuardar r,CancellationToken ct){var result=await _s.GuardarCooperativa(id,r,ct);if(result==0)return NotFound();await _a.RegistrarAsync(UsuarioId,"Cooperativas",id.ToString(),"Editar",r.Nombre);return Ok(new{id});}
  [Authorize(Roles="Administrador"),HttpPatch("cooperativas/{id:int}/estado"),ValidateAntiForgeryToken]public async Task<IActionResult> EstadoCoop(int id,[FromBody]EstadoRequest r,CancellationToken ct)=>await _s.EstadoCooperativa(id,r.Activo,ct)>0?Ok():NotFound();
  [Authorize(Roles="Administrador"),HttpPost("centros"),ValidateAntiForgeryToken] public async Task<IActionResult> CrearCentro([FromBody]CentroGuardar r,CancellationToken ct){if(!Coords(r))return BadRequest(new{mensaje="Coordenadas inválidas."});var id=await _s.GuardarCentro(null,r,ct);await _a.RegistrarAsync(UsuarioId,"CentrosAcopio",id.ToString(),"Crear",r.Nombre);return Ok(new{id});}
  [Authorize(Roles="Administrador"),HttpPut("centros/{id:int}"),ValidateAntiForgeryToken] public async Task<IActionResult> EditarCentro(int id,[FromBody]CentroGuardar r,CancellationToken ct){if(!Coords(r))return BadRequest(new{mensaje="Coordenadas inválidas."});var result=await _s.GuardarCentro(id,r,ct);if(result==0)return NotFound();await _a.RegistrarAsync(UsuarioId,"CentrosAcopio",id.ToString(),"Editar",r.Nombre);return Ok(new{id});}
  [Authorize(Roles="Administrador"),HttpPatch("centros/{id:int}/estado"),ValidateAntiForgeryToken]public async Task<IActionResult> EstadoCentro(int id,[FromBody]EstadoRequest r,CancellationToken ct)=>await _s.EstadoCentro(id,r.Activo,ct)>0?Ok():NotFound();
+ [Authorize(Roles="Administrador"),HttpPatch("cooperativas/{id:int}/miembros/{miembro:int}/estado"),ValidateAntiForgeryToken]
+ public async Task<IActionResult> CambiarEstadoMiembro(int id,int miembro,[FromBody]EstadoRequest r,CancellationToken ct)
+ {
+   var rows=await _s.EstadoMiembro(id,miembro,r.Activo,ct);
+   if(rows<1)return NotFound();
+   await _a.RegistrarAsync(UsuarioId,"MiembrosCooperativa",miembro.ToString(),r.Activo?"Activar":"Desactivar","Cooperativa: "+id);
+   return Ok();
+ }
  [Authorize(Roles="Administrador"),HttpPost("miembros"),ValidateAntiForgeryToken]public async Task<IActionResult> VincularMiembro([FromBody]MiembroGuardar r,CancellationToken ct)=>await _s.VincularMiembro(r,ct)?Ok():BadRequest(new{mensaje="El usuario debe tener rol Cooperativa."});
  [Authorize(Roles="Administrador,Cooperativa"),HttpPost("cooperativas/{id:int}/materiales"),ValidateAntiForgeryToken]public async Task<IActionResult> VincularMaterial(int id,[FromBody]MaterialVinculo r,CancellationToken ct)=>await _s.AsociarMaterial(User.IsInRole("Administrador")?null:UsuarioId,id,r,false,null,ct)?Ok():BadRequest(new{mensaje="Material inválido o sin permisos."});
+ [Authorize(Roles="Administrador,Cooperativa"),HttpDelete("cooperativas/{id:int}/materiales/{material:int}"),ValidateAntiForgeryToken]
+ public async Task<IActionResult> QuitarMaterial(int id,int material,CancellationToken ct)=>await _s.QuitarMaterial(User.IsInRole("Administrador")?null:UsuarioId,id,material,ct)?Ok():BadRequest(new{mensaje="Material no asociado o sin permisos."});
  [Authorize(Roles="Administrador,Cooperativa"),HttpPut("centros/{id:int}/datos-cooperativa"),ValidateAntiForgeryToken]public async Task<IActionResult> DatosCooperativa(int id,[FromBody]CentroCoopEditar r,CancellationToken ct)=>await _s.ActualizarCentroDeCooperativa(UsuarioId,id,r.Horario,r.Materiales??Array.Empty<int>(),ct)?Ok():Forbid();
  static bool Coords(CentroGuardar r)=>r.Latitud is >=-90 and <=90 && r.Longitud is >=-180 and <=180;
  public sealed record EstadoRequest(bool Activo);

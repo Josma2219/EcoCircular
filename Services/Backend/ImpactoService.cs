@@ -3,7 +3,8 @@ using EcoCircular.Web.Models.Backend;
 namespace EcoCircular.Web.Services.Backend;
 public sealed class ImpactoService
 {
- private readonly SqlStore _db;public ImpactoService(SqlStore db)=>_db=db;
+ private readonly SqlStore _db;private readonly string _cadena;
+ public ImpactoService(SqlStore db,IConfiguration cfg){_db=db;_cadena=cfg.GetConnectionString("EcoCircularConnection")!;}
  static SqlParameter[] P(params (string,object?)[] a)=>a.Select(x=>SqlStore.P(x.Item1,x.Item2)).ToArray();
  static Dictionary<string,object?> Map(SqlDataReader r){var d=new Dictionary<string,object?>();for(int i=0;i<r.FieldCount;i++){var name=r.GetName(i); var key=char.ToLowerInvariant(name[0])+name.Substring(1);d[key]=r.IsDBNull(i)?null:r.GetValue(i);}return d;}
  public async Task<object> Resumen(DateTime? desde,DateTime? hasta,int? centro,int? coop,CancellationToken ct){
@@ -20,9 +21,56 @@ public sealed class ImpactoService
     return new {general,categorias,meses,origenes,centros,estimaciones,desde=start,hasta=end.AddDays(-1)};
  }
  public Task<List<Dictionary<string,object?>>> Factores(CancellationToken ct)=>_db.QueryAsync("SELECT f.*,m.Nombre Material FROM dbo.FactoresImpacto f JOIN dbo.Materiales m ON m.IdMaterial=f.IdMaterial ORDER BY f.FechaInicioVigencia DESC",Map,ct:ct);
- public async Task<bool> GuardarFactor(FactorGuardar f,CancellationToken ct){
-  if(f.IdMaterial<1 || f.KgCO2eEvitadosPorKg<0 || string.IsNullOrWhiteSpace(f.Fuente) || (f.FechaFinVigencia!=null && f.FechaFinVigencia.Value.Date<f.FechaInicioVigencia.Date))return false;
-  return await _db.ExecuteAsync(@"INSERT dbo.FactoresImpacto(IdMaterial,KgCO2eEvitadosPorKg,Fuente,FechaInicioVigencia,FechaFinVigencia) VALUES(@m,@kg,@f,@ini,@fin)",P(("@m",f.IdMaterial),("@kg",f.KgCO2eEvitadosPorKg),("@f",f.Fuente),("@ini",f.FechaInicioVigencia.Date),("@fin",f.FechaFinVigencia?.Date)),ct)==1;
+ // Evita factores con períodos superpuestos para un mismo material, incluso con altas concurrentes.
+ public async Task<bool> GuardarFactor(FactorGuardar f,CancellationToken ct)
+ {
+  if(f.IdMaterial<1 || f.KgCO2eEvitadosPorKg<0 || string.IsNullOrWhiteSpace(f.Fuente) ||
+     (f.FechaFinVigencia!=null && f.FechaFinVigencia.Value.Date<f.FechaInicioVigencia.Date))return false;
+  await using var c=new SqlConnection(_cadena);await c.OpenAsync(ct);
+  await using var tx=await c.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);
+  try
+  {
+   await using(var check=new SqlCommand(@"SELECT COUNT(*) FROM dbo.FactoresImpacto WITH(UPDLOCK,HOLDLOCK)
+       WHERE IdMaterial=@m AND FechaInicioVigencia<=ISNULL(@fin,CONVERT(date,'99991231'))
+         AND ISNULL(FechaFinVigencia,CONVERT(date,'99991231'))>=@ini",c,(SqlTransaction)tx))
+   {
+    check.Parameters.AddRange(P(("@m",f.IdMaterial),("@ini",f.FechaInicioVigencia.Date),("@fin",f.FechaFinVigencia?.Date)));
+    if(Convert.ToInt32(await check.ExecuteScalarAsync(ct))!=0){await tx.RollbackAsync(ct);return false;}
+   }
+   await using(var insert=new SqlCommand(@"INSERT dbo.FactoresImpacto(IdMaterial,KgCO2eEvitadosPorKg,Fuente,FechaInicioVigencia,FechaFinVigencia)
+       VALUES(@m,@kg,@f,@ini,@fin)",c,(SqlTransaction)tx))
+   {
+    insert.Parameters.AddRange(P(("@m",f.IdMaterial),("@kg",f.KgCO2eEvitadosPorKg),("@f",f.Fuente.Trim()),("@ini",f.FechaInicioVigencia.Date),("@fin",f.FechaFinVigencia?.Date)));
+    await insert.ExecuteNonQueryAsync(ct);
+   }
+   await tx.CommitAsync(ct);return true;
+  }catch{await tx.RollbackAsync(CancellationToken.None);throw;}
+ }
+ // Edición de vigencia. La consulta serializable evita solapamiento incluso si dos administradores editan a la vez.
+ public async Task<bool> EditarFactor(int id,FactorGuardar f,CancellationToken ct)
+ {
+  if(id<=0 || f.IdMaterial<1 || f.KgCO2eEvitadosPorKg<0 || string.IsNullOrWhiteSpace(f.Fuente) ||
+     (f.FechaFinVigencia!=null && f.FechaFinVigencia.Value.Date<f.FechaInicioVigencia.Date))return false;
+  await using var c=new SqlConnection(_cadena);await c.OpenAsync(ct);
+  await using var tx=await c.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);
+  try
+  {
+   await using(var check=new SqlCommand(@"SELECT COUNT(*) FROM dbo.FactoresImpacto WITH(UPDLOCK,HOLDLOCK)
+       WHERE IdMaterial=@m AND IdFactor<>@id AND FechaInicioVigencia<=ISNULL(@fin,CONVERT(date,'99991231'))
+         AND ISNULL(FechaFinVigencia,CONVERT(date,'99991231'))>=@ini",c,(SqlTransaction)tx))
+   {
+    check.Parameters.AddRange(P(("@id",id),("@m",f.IdMaterial),("@ini",f.FechaInicioVigencia.Date),("@fin",f.FechaFinVigencia?.Date)));
+    if(Convert.ToInt32(await check.ExecuteScalarAsync(ct))!=0){await tx.RollbackAsync(ct);return false;}
+   }
+   int modified;
+   await using(var cmd=new SqlCommand(@"UPDATE dbo.FactoresImpacto SET IdMaterial=@m,KgCO2eEvitadosPorKg=@kg,
+       Fuente=@f,FechaInicioVigencia=@ini,FechaFinVigencia=@fin WHERE IdFactor=@id",c,(SqlTransaction)tx))
+   {
+    cmd.Parameters.AddRange(P(("@id",id),("@m",f.IdMaterial),("@kg",f.KgCO2eEvitadosPorKg),("@f",f.Fuente.Trim()),("@ini",f.FechaInicioVigencia.Date),("@fin",f.FechaFinVigencia?.Date)));
+    modified=await cmd.ExecuteNonQueryAsync(ct);
+   }
+   await tx.CommitAsync(ct);return modified==1;
+  }catch{await tx.RollbackAsync(CancellationToken.None);throw;}
  }
  public Task<List<Dictionary<string,object?>>> Auditoria(CancellationToken ct)=>_db.QueryAsync("SELECT TOP (200) a.*,u.Correo FROM dbo.Auditoria a LEFT JOIN dbo.Usuarios u ON a.IdUsuario=u.IdUsuario ORDER BY a.Fecha DESC",Map,ct:ct);
  public Task<List<Dictionary<string,object?>>> Errores(CancellationToken ct)=>_db.QueryAsync("SELECT TOP (100) IdError,IdUsuario,Modulo,Mensaje,Fecha FROM dbo.BitacoraErrores ORDER BY Fecha DESC",Map,ct:ct);

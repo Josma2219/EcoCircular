@@ -1,2 +1,8 @@
 @{ ViewData["Title"] = "Detalle de oferta"; }
-<section class="container py-5"><div class="mb-4"><span class="eyebrow">EcoCircular · Prototipo</span><h1 class="fw-bold">Detalle de oferta</h1><p class="text-muted">Estructura visual inicial para conectar con la base de datos en la siguiente etapa.</p></div><div class="row g-4"><div class="col-lg-6"><div class="image-place large">IMAGEN PRINCIPAL / GALERÍA</div><div class="d-flex gap-2 mt-2"><div class="image-place mini">Foto</div><div class="image-place mini">Foto</div><div class="image-place mini">Foto</div></div></div><div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body p-4"><span class="badge text-bg-success">Disponible / Activo</span><h2 class="h4 mt-3">Información del registro</h2><dl class="row"><dt class="col-5">Categoría / entidad</dt><dd class="col-7">Por cargar</dd><dt class="col-5">Ubicación</dt><dd class="col-7">Provincia · Cantón · Distrito</dd><dt class="col-5">Cantidad / contacto</dt><dd class="col-7">Por cargar</dd><dt class="col-5">Descripción</dt><dd class="col-7">Descripción detallada.</dd></dl><div class="d-flex flex-wrap gap-2"><a href="/Ofertas/Enviar" class="btn btn-success">Enviar oferta</a><a href="/Recolecciones/Solicitar" class="btn btn-outline-success">Solicitar recolección</a><a href="/CentrosAcopio/Mapa" class="btn btn-outline-secondary">Ver mapa</a></div></div></div></div></div></section>
+<section class="container py-5" data-eco-detail="oferta" data-id="@(ViewContext.RouteData.Values["id"])">
+  <a href="/Ofertas/Recibidas" class="btn btn-link px-0">← Volver a las ofertas</a>
+  <h1 class="h3 fw-bold mb-3">Detalle de oferta</h1>
+  <div role="alert" data-error class="alert alert-danger d-none"></div>
+  <div class="card shadow-sm border-0"><div class="card-body p-4" data-fields aria-live="polite">Cargando oferta...</div></div>
+</section>
+<script src="~/js/eco-detalles.js" asp-append-version="true" defer></script>

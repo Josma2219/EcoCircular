@@ -13,4 +13,5 @@ public class HomeController : Controller
     {
         RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier
     });
+    [HttpGet] public IActionResult Buscar() { ViewData["Title"] = "Buscar"; return View(); }
 }

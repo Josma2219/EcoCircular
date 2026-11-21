@@ -14,3 +14,6 @@ public sealed record SolicitudGuardar(int IdCentro,int IdMaterial,byte IdUnidad,
 public sealed record RecoleccionCompletar(decimal PesoKg,string? Observaciones);
 public sealed record EntregaDirectaGuardar(int IdCentro,int IdMaterial,decimal PesoKg,DateTime Fecha,string? Observaciones);
 public sealed record FactorGuardar(int IdMaterial,decimal KgCO2eEvitadosPorKg,string Fuente,DateTime FechaInicioVigencia,DateTime? FechaFinVigencia);
+
+// El responsable ya debe existir con rol Cooperativa.
+public sealed record CooperativaConResponsableGuardar(CooperativaGuardar Cooperativa,int IdResponsable,string? Cargo);
