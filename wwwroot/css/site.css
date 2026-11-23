@@ -519,12 +519,12 @@ body.role-admin       { --sig-grad: linear-gradient(135deg, #14275A 0%, #24438A 
 
 /* ---------- 13. Paneles: títulos, filtros, indicadores, tablas y menú del usuario ---------- */
 
-/* Títulos de página sobre la banda de color: en blanco */
-.content > section > h1,
-.content > section > .d-flex > h1,
-.content > section > .d-flex > div > h1 { color: #fff; }
-.content > section > h1 + p,
-.content > section > .d-flex > div > h1 + p { color: rgba(255,255,255,.85) !important; }
+/* Paneles: el título vive solo en la barra superior. El contenido arranca arriba,
+   sin el espacio que dejaba el título repetido, y todas las vistas usan el mismo ancho. */
+.content > section { padding-top: 0 !important; }
+.content > section.container { max-width: none; }
+.content > section > .btn-link:first-child { color: #fff; font-weight: 600; text-decoration: none; padding-top: 0; }
+.content > section > .btn-link:first-child:hover { color: rgba(255,255,255,.8); }
 .content > section > .d-flex > .btn-success,
 .content > section > .d-flex > .btn-eco { background: #fff; color: var(--eco-bosque); border-color: #fff; }
 .content > section > .d-flex > .btn-success:hover { background: var(--eco-hoja-50); color: var(--eco-bosque-700); }
