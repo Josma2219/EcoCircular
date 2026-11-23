@@ -14,7 +14,8 @@ function link(text,url){const a=el('a','btn btn-sm btn-outline-success',text);a.
 function fillSelect(select,items,id,name){select.replaceChildren(el('option','','Seleccione...'));for(const x of items){const o=el('option','',x[name]);o.value=x[id];select.append(o);}}
 const formData=()=>{const f=qs('form'),data=Object.fromEntries(new FormData(f).entries());for(const key of ['provincia','canton','distrito']){const el=f.elements.namedItem(key);if(el?.tagName==='SELECT')data[key]=el.selectedOptions[0]?.dataset.name||el.selectedOptions[0]?.textContent||'';}return data;};
 function attachSubmit(fn){const f=qs('form');if(!f)return;f.addEventListener('submit',async e=>{e.preventDefault();try{await fn(f);EcoApi.alert(box,'Operación realizada correctamente.',true);}catch(ex){err(ex);}});}
-function renderCards(data){const d=qs('[data-stats]');if(!d)return;d.replaceChildren();for(const [name,v] of Object.entries(data)){const outer=el('div','col-6 col-lg-3'),card=el('div','card shadow-sm p-3 h-100');card.append(el('small','text-secondary',name),el('h3','mt-2',Number(v||0).toLocaleString('es-CR')));outer.append(card);d.append(outer);}}
+// Indicadores en formato de lista con barra: la barra compara cada valor con el mayor de la lista.
+function renderCards(data){const d=qs('[data-stats]');if(!d)return;d.className='kpi-list kpi-cols mb-4';d.replaceChildren();const look=[['arrow-repeat','g'],['clipboard-data','b'],['cloud-check','y'],['check2-circle','b']];const vals=Object.values(data).map(x=>Number(x||0));const max=Math.max(0,...vals);let i=0;for(const [name,v] of Object.entries(data)){const [icon,tone]=look[i%look.length];const n=Number(v||0);const row=el('div','kpi-row kpi-'+tone),lbl=el('span','kpi-lbl'),bar=el('span','kpi-bar'),fill=el('i');lbl.append(el('i','bi bi-'+icon),document.createTextNode(name));fill.style.width=(max>0&&n>0?Math.max(4,n/max*100):0)+'%';bar.append(fill);row.append(lbl,bar,el('b','kpi-val',n.toLocaleString('es-CR')));d.append(row);i++;}}
 function solicitarPeso(){return new Promise(resolve=>{
  const overlay=el('div','position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center');overlay.style.cssText='z-index:2000;background:rgba(0,0,0,.55)';
  const card=el('form','card shadow-lg p-4');card.style.cssText='width:min(95vw,450px)';card.append(el('h2','h5 mb-3','Completar recolección'));
@@ -70,12 +71,21 @@ if(mode==='impacto'||mode==='reporte'||mode==='coop-reporte'||mode==='admin-resu
  const {general,categorias,meses,origenes,estimaciones}=response;
  renderCards({'Kg recuperados':general.totalKg,'Movimientos':general.totalMovimientos,'CO₂e estimado (kg)':estimaciones.co2eEstimadoKg??0,'Movimientos con factor':estimaciones.movimientosConFactor});
  table(categorias,[['categoria','Categoría'],['kilogramos','Kg recuperados'],['movimientos','Movimientos']]);
- const output=qs('[data-graph]');if(output&&window.Chart){if(root._chart)root._chart.destroy();root._chart=new Chart(output,{type:'bar',data:{labels:meses.map(x=>`${x.mes}/${x.anio}`),datasets:[{label:'Kg recuperados',data:meses.map(x=>x.kilogramos),backgroundColor:'#438b54'}]},options:{responsive:true}});}
- const print=qs('[data-print]');if(print){print.onclick=()=>window.print();
-   if(!qs('[data-pdf]')){const pdf=el('button','btn btn-outline-success ms-2','Descargar PDF');pdf.type='button';pdf.dataset.pdf='1';
-     pdf.onclick=()=>{const filters=new URLSearchParams();const v=formData();for(const k of ['desde','hasta'])if(v[k])filters.set(k,v[k]);
-       if(mode==='coop-reporte')filters.set('cooperativa','true');location.assign('/Reportes/Descargar?'+filters.toString());};
-     print.insertAdjacentElement('afterend',pdf);}}
+ const output=qs('[data-graph]');if(output&&window.Chart){if(root._chart)root._chart.destroy();
+   // Alto fijo: el gráfico mide lo mismo antes y después de filtrar (antes Chart.js recalculaba la proporción al recrearlo).
+   if(!output.parentElement.classList.contains('eco-chart-box')){const box=el('div','eco-chart-box');output.removeAttribute('height');output.replaceWith(box);box.append(output);}
+   const barColor=getComputedStyle(document.body).getPropertyValue('--role-chart').trim()||'#4E9A2B';
+   root._chart=new Chart(output,{type:'bar',data:{labels:meses.map(x=>`${x.mes}/${x.anio}`),datasets:[{label:'Kg recuperados',data:meses.map(x=>x.kilogramos),backgroundColor:barColor,borderRadius:8,maxBarThickness:56}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#14275A',padding:10,cornerRadius:8,displayColors:false,callbacks:{label:c=>`${Number(c.parsed.y).toLocaleString('es-CR')} kg`}}},scales:{x:{grid:{display:false},border:{display:false}},y:{beginAtZero:true,grid:{color:'#EDF0F4'},border:{display:false},ticks:{maxTicksLimit:5}}}}});}
+ // Botón Filtrar con ícono y menú "Exportar" (Imprimir y Descargar PDF) en lugar de dos botones sueltos.
+ const filterBtn=qs('form button:not([type=button])');if(filterBtn&&!filterBtn.dataset.styled){filterBtn.dataset.styled='1';filterBtn.classList.remove('btn-success');filterBtn.classList.add('btn-eco');filterBtn.insertAdjacentHTML('afterbegin','<i class="bi bi-funnel me-1"></i>');filterBtn.parentElement.classList.add('d-flex','flex-wrap','gap-2','align-items-end');}
+ const print=qs('[data-print]');if(print&&!qs('[data-export]')){
+   const wrap=el('div','dropdown eco-export');wrap.dataset.export='1';
+   const toggle=el('button','btn btn-navy dropdown-toggle');toggle.type='button';toggle.setAttribute('data-bs-toggle','dropdown');toggle.setAttribute('aria-expanded','false');toggle.innerHTML='<i class="bi bi-download me-1"></i>Exportar';
+   const menu=el('ul','dropdown-menu dropdown-menu-end eco-export-menu');
+   const item=(icon,text,fn)=>{const li=el('li'),b=el('button','dropdown-item');b.type='button';b.innerHTML=`<i class="bi bi-${icon} me-2"></i>`;b.append(document.createTextNode(text));b.onclick=fn;li.append(b);return li;};
+   menu.append(item('printer','Imprimir reporte',()=>window.print()),item('file-earmark-pdf','Descargar PDF',()=>{const filters=new URLSearchParams();const v=formData();for(const k of ['desde','hasta'])if(v[k])filters.set(k,v[k]);
+       if(mode==='coop-reporte')filters.set('cooperativa','true');location.assign('/Reportes/Descargar?'+filters.toString());}));
+   wrap.append(toggle,menu);print.replaceWith(wrap);}
  const filter=qs('form');if(filter&&!filter.dataset.wired){filter.dataset.wired='1';filter.addEventListener('submit',e=>{e.preventDefault();refresh()});}return;
 }
 if(mode==='admin-cooperativas'){const items=await api('organizaciones/administracion/cooperativas');table(items,[['idCooperativa','ID'],['nombre','Nombre'],['provincia','Provincia'],['activa','Activa'],['totalCentros','Centros']],(x,t)=>{t.append(link('Editar',`/Administracion/EditarCooperativa/${x.idCooperativa}`));t.append(btn(x.activa?'Desactivar':'Activar',async()=>{if(!confirm('¿Cambiar estado de la cooperativa?'))return;await api(`organizaciones/cooperativas/${x.idCooperativa}/estado`,'PATCH',{activo:!x.activa});refresh();},'btn-outline-warning'));});return;}

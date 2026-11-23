@@ -11,6 +11,37 @@ document.addEventListener('DOMContentLoaded', () => {
     b.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
   }));
 
+  /* Menú del usuario: se abre al pasar el cursor (CSS); con clic o toque también */
+  document.querySelectorAll('.eco-user').forEach(u => {
+    const b = u.querySelector('.eco-user-btn');
+    if (!b) return;
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = !u.classList.contains('open');
+      document.querySelectorAll('.eco-user.open').forEach(x => x.classList.remove('open'));
+      u.classList.toggle('open', open);
+      b.setAttribute('aria-expanded', String(open));
+    });
+  });
+  document.addEventListener('click', () => document.querySelectorAll('.eco-user.open').forEach(x => {
+    x.classList.remove('open');
+    x.querySelector('.eco-user-btn')?.setAttribute('aria-expanded', 'false');
+  }));
+
+  /* Indicadores en lista: cada barra compara su valor con el mayor de la lista.
+     Se recalcula cuando el JavaScript de la página llena los números. */
+  const numero = t => { const n = parseFloat(String(t || '').replace(/[^\d,.-]/g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
+  const pintar = list => {
+    const rows = [...list.querySelectorAll('.kpi-row')];
+    const vals = rows.map(r => numero(r.querySelector('.kpi-val')?.textContent));
+    const max = Math.max(0, ...vals);
+    rows.forEach((r, i) => { const f = r.querySelector('.kpi-bar i'); if (f) f.style.width = (max > 0 && vals[i] > 0 ? Math.max(4, vals[i] / max * 100) : 0) + '%'; });
+  };
+  document.querySelectorAll('.kpi-list').forEach(list => {
+    pintar(list);
+    new MutationObserver(() => pintar(list)).observe(list, { subtree: true, childList: true, characterData: true });
+  });
+
   /* Selector segmentado (Semana / Mes / Año) */
   document.querySelectorAll('.seg').forEach(s => s.addEventListener('click', e => {
     const b = e.target.closest('button');
