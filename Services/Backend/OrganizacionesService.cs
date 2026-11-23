@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using System.Data;
 using Microsoft.Data.SqlClient;
 using EcoCircular.Web.Models.Backend;
@@ -7,7 +8,8 @@ public sealed class OrganizacionesService
 {
     private readonly SqlStore _db;
     private readonly string _cadena;
-    public OrganizacionesService(SqlStore db,IConfiguration config) { _db=db; _cadena=config.GetConnectionString("EcoCircularConnection")!; }
+    private readonly IHttpContextAccessor _http;
+    public OrganizacionesService(SqlStore db,IConfiguration config,IHttpContextAccessor http) { _db=db; _http=http; _cadena=config.GetConnectionString("EcoCircularConnection")!; }
     private static Dictionary<string,object?> Map(SqlDataReader r){var d=new Dictionary<string,object?>(StringComparer.OrdinalIgnoreCase);for(int i=0;i<r.FieldCount;i++){var name=r.GetName(i); var key=char.ToLowerInvariant(name[0])+name.Substring(1);d[key]=r.IsDBNull(i)?null:r.GetValue(i);}return d;}
     private static SqlParameter[] P(params (string name,object? val)[] args)=>args.Select(a=>SqlStore.P(a.name,a.val)).ToArray();
     public Task<List<Dictionary<string,object?>>> Cooperativas(string? provincia,CancellationToken ct)=>_db.QueryAsync(@"SELECT c.*, (SELECT COUNT(*) FROM dbo.CentrosAcopio z WHERE z.IdCooperativa=c.IdCooperativa AND z.Activo=1) AS TotalCentros FROM dbo.Cooperativas c WHERE c.Activa=1 AND (@prov IS NULL OR c.Provincia=@prov) ORDER BY c.Nombre",Map,P(("@prov",provincia)),ct);
@@ -36,7 +38,19 @@ public sealed class OrganizacionesService
     public Task<List<Dictionary<string,object?>>> MaterialesCentro(int id,CancellationToken ct)=>_db.QueryAsync(@"SELECT mc.IdMaterial,m.Nombre,mc.Observaciones FROM dbo.MaterialesAceptadosCentro mc JOIN dbo.Materiales m ON m.IdMaterial=mc.IdMaterial WHERE mc.IdCentro=@id",Map,P(("@id",id)),ct);
     public Task<List<Dictionary<string,object?>>> MaterialesCooperativa(int id,CancellationToken ct)=>_db.QueryAsync(@"SELECT mc.IdMaterial,m.Nombre,mc.Observaciones FROM dbo.MaterialesCooperativa mc JOIN dbo.Materiales m ON m.IdMaterial=mc.IdMaterial WHERE mc.IdCooperativa=@id",Map,P(("@id",id)),ct);
     public Task<List<Dictionary<string,object?>>> Miembros(int id,CancellationToken ct)=>_db.QueryAsync(@"SELECT m.IdMiembro,m.IdUsuario,u.Nombre,u.Apellidos,m.Cargo,m.Activo FROM dbo.MiembrosCooperativa m JOIN dbo.Usuarios u ON u.IdUsuario=m.IdUsuario WHERE m.IdCooperativa=@id ORDER BY m.Activo DESC",Map,P(("@id",id)),ct);
-    public async Task<int?> CooperativaDelUsuario(int user,CancellationToken ct)=> await _db.ScalarAsync<int>("SELECT TOP 1 IdCooperativa FROM dbo.MiembrosCooperativa WHERE IdUsuario=@u AND Activo=1 AND EXISTS (SELECT 1 FROM dbo.Cooperativas c WHERE c.IdCooperativa=MiembrosCooperativa.IdCooperativa AND c.Activa=1) ORDER BY IdMiembro",P(("@u",user)),ct);
+    public async Task<int?> CooperativaDelUsuario(int user,CancellationToken ct)
+    {
+        // La preferencia en cookie NUNCA concede permisos: siempre validamos la membresía contra SQL Server.
+        var cookie=_http.HttpContext?.Request.Cookies["EcoCircular.Coop"];
+        if(int.TryParse(cookie,out var selected) && selected>0)
+        {
+            var allowed=await _db.ScalarAsync<int>(@"SELECT COUNT(*) FROM dbo.MiembrosCooperativa m JOIN dbo.Cooperativas c ON c.IdCooperativa=m.IdCooperativa
+                WHERE m.IdUsuario=@u AND m.IdCooperativa=@co AND m.Activo=1 AND c.Activa=1",P(("@u",user),("@co",selected)),ct);
+            if(allowed>0)return selected;
+        }
+        return await _db.ScalarAsync<int>("SELECT TOP 1 IdCooperativa FROM dbo.MiembrosCooperativa WHERE IdUsuario=@u AND Activo=1 AND EXISTS (SELECT 1 FROM dbo.Cooperativas c WHERE c.IdCooperativa=MiembrosCooperativa.IdCooperativa AND c.Activa=1) ORDER BY IdMiembro",P(("@u",user)),ct);
+    }
+
     public async Task<bool> PoseeCentro(int user,int centro,CancellationToken ct) => (await _db.ScalarAsync<int>("SELECT COUNT(*) FROM dbo.CentrosAcopio c JOIN dbo.MiembrosCooperativa m ON m.IdCooperativa=c.IdCooperativa AND m.Activo=1 WHERE c.IdCentro=@c AND m.IdUsuario=@u AND c.Activo=1",P(("@c",centro),("@u",user)),ct))>0;
     public async Task<int> GuardarCooperativa(int? id,CooperativaGuardar r,CancellationToken ct){
         var q=P(("@n",r.Nombre.Trim()),("@j",r.CedulaJuridica),("@e",r.Correo),("@t",r.Telefono),("@d",r.Descripcion),("@p",r.Provincia),("@c",r.Canton),("@di",r.Distrito),("@dir",r.Direccion),("@id",id));

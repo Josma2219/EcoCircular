@@ -8,9 +8,9 @@ public sealed class PublicacionGuardarRequest
     [Range(1, 255)] public int IdUnidad { get; set; }
     [Required, StringLength(160)] public string Titulo { get; set; } = "";
     [StringLength(1000)] public string? Descripcion { get; set; }
-    [Range(typeof(decimal), "0.001", "999999999.999")] public decimal Cantidad { get; set; }
+    [Range(typeof(decimal), "0.001", "999999999.999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] public decimal Cantidad { get; set; }
     [Required] public string TipoOperacion { get; set; } = "";
-    [Range(typeof(decimal), "0", "9999999999.99")] public decimal? PrecioReferencial { get; set; }
+    [Range(typeof(decimal), "0", "9999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] public decimal? PrecioReferencial { get; set; }
     [Required, StringLength(60)] public string Provincia { get; set; } = "";
     [Required, StringLength(80)] public string Canton { get; set; } = "";
     [Required, StringLength(80)] public string Distrito { get; set; } = "";
@@ -21,15 +21,15 @@ public sealed class PublicacionGuardarRequest
 public sealed class OfertaCrearRequest
 {
     [Range(1, int.MaxValue)] public int IdPublicacion { get; set; }
-    [Range(typeof(decimal), "0.001", "999999999.999")] public decimal CantidadSolicitada { get; set; }
+    [Range(typeof(decimal), "0.001", "999999999.999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] public decimal CantidadSolicitada { get; set; }
     [StringLength(1000)] public string? Mensaje { get; set; }
     [Required] public DateTime? FechaPropuestaEntrega { get; set; }
 }
 
 public sealed class IntercambioCerrarRequest
 {
-    [Range(typeof(decimal), "0.001", "999999999.999")] public decimal CantidadEntregada { get; set; }
-    [Range(typeof(decimal), "0.001", "999999999.999")] public decimal PesoKg { get; set; }
+    [Range(typeof(decimal), "0.001", "999999999.999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] public decimal CantidadEntregada { get; set; }
+    [Range(typeof(decimal), "0.001", "999999999.999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] public decimal PesoKg { get; set; }
     [Required] public DateTime? FechaEntrega { get; set; }
     [StringLength(600)] public string? Observaciones { get; set; }
 }

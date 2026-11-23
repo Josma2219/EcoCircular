@@ -9,6 +9,7 @@ public static class EcoCircularBackendExtensions
 {
     public static IServiceCollection AddEcoCircularBackend(this IServiceCollection services)
     {
+        services.AddHttpContextAccessor();
         services.AddScoped<SqlStore>();
         services.AddScoped<UsuarioService>();
         services.AddScoped<CatalogoService>();

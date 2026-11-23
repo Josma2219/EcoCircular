@@ -8,15 +8,42 @@
 <div class="col-md-4"><label class="form-label">Estado de conservación</label><select class="form-select" id="pubConservacion"><option>Nuevo</option><option>Buen estado</option><option>Usado</option><option>Requiere limpieza</option></select></div>
 <div class="col-md-4"><label class="form-label">Tipo de operación</label><select class="form-select" id="pubOperacion"><option value="Donacion">Donación</option><option value="Intercambio">Intercambio</option><option value="Venta">Venta</option></select></div>
 <div class="col-md-4"><label class="form-label">Precio referencial (solo venta)</label><input class="form-control" id="pubPrecio" type="number" min="0" step="0.01" disabled /></div>
-<div class="col-md-4"><label class="form-label">Provincia</label><input class="form-control" id="pubProvincia" required /></div>
-<div class="col-md-4"><label class="form-label">Cantón</label><input class="form-control" id="pubCanton" required /></div>
-<div class="col-md-4"><label class="form-label">Distrito</label><input class="form-control" id="pubDistrito" required /></div>
+<div class="col-md-4"><label class="form-label">Provincia</label><select class="form-select" id="pubProvincia" required><option value="">Cargando ubicaciones...</option></select></div>
+<div class="col-md-4"><label class="form-label">Cantón</label><select class="form-select" id="pubCanton" required><option value="">Cargando ubicaciones...</option></select></div>
+<div class="col-md-4"><label class="form-label">Distrito</label><select class="form-select" id="pubDistrito" required><option value="">Cargando ubicaciones...</option></select></div>
 <div class="col-12"><label class="form-label">Dirección aproximada (no compartás datos privados)</label><input class="form-control" id="pubDireccion" /></div>
-<div class="col-12"><label class="form-label">Imágenes JPG/PNG (opcional, máximo 2 MB por archivo)</label><input class="form-control" id="pubImagenes" type="file" accept="image/png,image/jpeg" multiple /></div>
+<div class="col-12"><label class="form-label" for="pubImagenes">Imágenes JPG/PNG (opcional, máximo 2 MB por archivo)</label>
+<input class="form-control" id="pubImagenes" type="file" accept="image/png,image/jpeg" multiple />
+<div class="d-flex align-items-center gap-2 mt-2"><button id="pubQuitarTodas" type="button" class="btn btn-sm btn-outline-danger d-none">Quitar todas las imágenes</button><span class="small text-muted" id="pubImagenResumen" aria-live="polite">Sin imágenes seleccionadas</span></div>
+<ul id="pubImagenLista" class="list-group mt-2" aria-label="Imágenes seleccionadas"></ul></div>
 <div class="col-12"><div id="pubMsg" class="alert d-none"></div><button class="btn btn-success" id="pubEnviar">Publicar material</button></div></form></div></section>
 @section Scripts {<script>
-(async()=>{const form=document.getElementById('pubForm'),box=document.getElementById('pubMsg'),v=id=>document.getElementById('pub'+id).value.trim();const op=document.getElementById('pubOperacion');op.addEventListener('change',()=>document.getElementById('pubPrecio').disabled=op.value!=='Venta');
+(async()=>{const form=document.getElementById('pubForm'),box=document.getElementById('pubMsg'),v=id=>{const e=document.getElementById('pub'+id);return ['Provincia','Canton','Distrito'].includes(id)?(e.selectedOptions[0]?.textContent||'').trim():e.value.trim()};const op=document.getElementById('pubOperacion');op.addEventListener('change',()=>document.getElementById('pubPrecio').disabled=op.value!=='Venta');
 try{const [m,u]=await Promise.all([EcoApi.request('catalogos/materiales'),EcoApi.request('catalogos/unidades')]);m.filter(x=>x.activo).forEach(x=>document.getElementById('pubMaterial').add(new Option(x.nombre,x.idMaterial)));u.forEach(x=>document.getElementById('pubUnidad').add(new Option(`${x.nombre} (${x.simbolo})`,x.idUnidad)));}catch(e){EcoApi.alert(box,e.message);}
+// Permitir quitar imágenes seleccionadas, incluso volver a cero sin recargar la página.
+const imagenInput=document.getElementById('pubImagenes');
+const imagenLista=document.getElementById('pubImagenLista');
+const quitarTodas=document.getElementById('pubQuitarTodas');
+const imagenResumen=document.getElementById('pubImagenResumen');
+let seleccion=[];
+function actualizarImagenes(){
+  const transfer=new DataTransfer();
+  seleccion.forEach(archivo=>transfer.items.add(archivo));
+  imagenInput.files=transfer.files;
+  imagenLista.replaceChildren();
+  quitarTodas.classList.toggle('d-none',seleccion.length===0);
+  imagenResumen.textContent=seleccion.length===0?'Sin imágenes seleccionadas':`${seleccion.length} imagen(es) seleccionada(s)`;
+  seleccion.forEach((archivo,i)=>{
+    const fila=document.createElement('li');fila.className='list-group-item d-flex justify-content-between align-items-center gap-2';
+    const nombre=document.createElement('span');nombre.className='text-truncate';nombre.textContent=archivo.name;
+    const quitar=document.createElement('button');quitar.type='button';quitar.className='btn btn-sm btn-outline-danger';
+    quitar.textContent='Quitar';quitar.setAttribute('aria-label',`Quitar imagen ${archivo.name}`);
+    quitar.addEventListener('click',()=>{seleccion.splice(i,1);actualizarImagenes();});
+    fila.append(nombre,quitar);imagenLista.appendChild(fila);
+  });
+}
+imagenInput.addEventListener('change',()=>{seleccion=Array.from(imagenInput.files);actualizarImagenes();});
+quitarTodas.addEventListener('click',()=>{seleccion=[];actualizarImagenes();});
 form.addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('pubEnviar');btn.disabled=true;try{const data={titulo:v('Titulo'),idMaterial:+v('Material'),idUnidad:+v('Unidad'),descripcion:v('Descripcion'),cantidad:+v('Cantidad'),tipoOperacion:v('Operacion'),precioReferencial:op.value==='Venta'?+v('Precio'):null,provincia:v('Provincia'),canton:v('Canton'),distrito:v('Distrito'),direccionAproximada:v('Direccion'),estadoConservacion:v('Conservacion')};const p=await EcoApi.request('intercambios/publicaciones','POST',data);const id=p.id;let failures=[];const files=document.getElementById('pubImagenes').files;for(const file of files){if(!['image/png','image/jpeg'].includes(file.type)||file.size>2097152){failures.push(file.name);continue;}const formData=new FormData();formData.append('archivo',file);try{await EcoApi.request(`intercambios/publicaciones/${id}/imagenes`,'POST',formData);}catch(err){failures.push(file.name);}}
 if(failures.length){EcoApi.alert(box,'Publicación creada, pero algunas imágenes no se cargaron: '+failures.join(', '));}else location.assign('/Publicaciones/Detalle/'+id);
 }catch(err){EcoApi.alert(box,err.message);}finally{btn.disabled=false;}});

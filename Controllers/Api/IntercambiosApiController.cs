@@ -13,8 +13,9 @@ public sealed class IntercambiosApiController : ControllerBase
     private readonly PublicacionService _publicaciones;
     private readonly IntercambioService _intercambios;
     private readonly AuditoriaService _auditoria;
-    public IntercambiosApiController(PublicacionService publicaciones,IntercambioService intercambios,AuditoriaService auditoria)
-    { _publicaciones=publicaciones;_intercambios=intercambios;_auditoria=auditoria; }
+    private readonly ILogger<IntercambiosApiController> _logger;
+    public IntercambiosApiController(PublicacionService publicaciones,IntercambioService intercambios,AuditoriaService auditoria, ILogger<IntercambiosApiController> logger)
+    { _publicaciones=publicaciones;_intercambios=intercambios;_auditoria=auditoria;_logger=logger; }
     private int UsuarioId=>int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     [HttpGet("publicaciones")]
@@ -36,8 +37,14 @@ public sealed class IntercambiosApiController : ControllerBase
     public Task<List<PublicacionDto>> MisPublicaciones(CancellationToken ct)=>_publicaciones.MisPublicacionesAsync(UsuarioId,ct);
 
     [Authorize(Roles="Ciudadano"),HttpPost("publicaciones"),ValidateAntiForgeryToken]
-    public async Task<IActionResult> Crear([FromBody] PublicacionGuardarRequest r,CancellationToken ct)=>
-        await Responder(await _publicaciones.CrearAsync(UsuarioId,r,ct),"Publicaciones","Crear");
+    public async Task<IActionResult> Crear([FromBody] PublicacionGuardarRequest r,CancellationToken ct)
+    {
+        try { return await Responder(await _publicaciones.CrearAsync(UsuarioId,r,ct),"Publicaciones","Crear"); }
+        catch(Exception ex) {
+            _logger.LogError(ex,"Error creando publicacion para usuario {UsuarioId}. Trace={Trace}",UsuarioId,HttpContext.TraceIdentifier);
+            return StatusCode(500,new {mensaje="No se pudo crear la publicación. Revisá el registro del servidor.",referencia=HttpContext.TraceIdentifier});
+        }
+    }
     [Authorize(Roles="Ciudadano"),HttpPut("publicaciones/{id:int}"),ValidateAntiForgeryToken]
     public async Task<IActionResult> Editar(int id,[FromBody] PublicacionGuardarRequest r,CancellationToken ct)=>
         await Responder(await _publicaciones.EditarAsync(id,UsuarioId,r,ct),"Publicaciones","Editar");
@@ -46,8 +53,14 @@ public sealed class IntercambiosApiController : ControllerBase
         await Responder(await _publicaciones.CancelarAsync(id,UsuarioId,ct),"Publicaciones","Cancelar");
 
     [Authorize(Roles="Ciudadano,Cooperativa"),HttpPost("ofertas"),ValidateAntiForgeryToken]
-    public async Task<IActionResult> Ofertar([FromBody] OfertaCrearRequest r,CancellationToken ct)=>
-        await Responder(await _intercambios.OfertarAsync(UsuarioId,r,ct),"Ofertas","Crear");
+    public async Task<IActionResult> Ofertar([FromBody] OfertaCrearRequest r,CancellationToken ct)
+    {
+        try { return await Responder(await _intercambios.OfertarAsync(UsuarioId,r,ct),"Ofertas","Crear"); }
+        catch(Exception ex){
+            _logger.LogError(ex,"Error creando oferta. Usuario={UsuarioId} Trace={Trace}",UsuarioId,HttpContext.TraceIdentifier);
+            return StatusCode(500,new {mensaje="No se pudo guardar la oferta. Revisá el registro del servidor.",referencia=HttpContext.TraceIdentifier});
+        }
+    }
     [Authorize(Roles="Ciudadano,Cooperativa"),HttpGet("mis-ofertas")]
     public Task<List<OfertaDto>> MisOfertas(CancellationToken ct)=>_intercambios.MisOfertasAsync(UsuarioId,ct);
     [Authorize(Roles="Ciudadano,Cooperativa"),HttpGet("ofertas/{id:int}")]
@@ -74,8 +87,14 @@ public sealed class IntercambiosApiController : ControllerBase
         return intercambio is null?NotFound():Ok(intercambio);
     }
     [Authorize(Roles="Ciudadano"),HttpPost("acuerdos/{id:int}/completar"),ValidateAntiForgeryToken]
-    public async Task<IActionResult> Completar(int id,[FromBody] IntercambioCerrarRequest r,CancellationToken ct)=>
-        await Responder(await _intercambios.CompletarAsync(id,UsuarioId,r,ct),"Intercambios","Completar");
+    public async Task<IActionResult> Completar(int id,[FromBody] IntercambioCerrarRequest r,CancellationToken ct)
+    {
+        try { return await Responder(await _intercambios.CompletarAsync(id,UsuarioId,r,ct),"Intercambios","Completar"); }
+        catch(Exception ex){
+            _logger.LogError(ex,"Error cerrando intercambio {Id}, usuario {UsuarioId}. Trace={Trace}",id,UsuarioId,HttpContext.TraceIdentifier);
+            return StatusCode(500,new {mensaje="No se pudo completar el intercambio. Revisá el registro del servidor.",referencia=HttpContext.TraceIdentifier});
+        }
+    }
     [Authorize(Roles="Ciudadano,Cooperativa"),HttpPatch("acuerdos/{id:int}/cancelar"),ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelarAcuerdo(int id,CancellationToken ct)=>
         await Responder(await _intercambios.CancelarIntercambioAsync(id,UsuarioId,ct),"Intercambios","Cancelar");

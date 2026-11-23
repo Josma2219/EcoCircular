@@ -32,7 +32,7 @@ public sealed class SupervisionApiController : ControllerBase
             [SqlStore.P("@id",id)],ct);
         if(resultado!=1)return BadRequest(new{mensaje="Solo es posible retirar publicaciones disponibles. Revisá su estado."});
         var usuario=int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        await _auditoria.RegistrarAsync(usuario,"Publicaciones",id.ToString(),"Moderar",request.Motivo.Trim());
+        await _auditoria.RegistrarAsync(usuario,"Publicaciones",id.ToString(),"Editar","Retiro administrativo: "+request.Motivo.Trim());
         return Ok(new{mensaje="Publicación retirada."});
     }
 }

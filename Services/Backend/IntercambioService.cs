@@ -55,7 +55,7 @@ public sealed class IntercambioService
             }
             var id=Convert.ToInt32((await Scalar(c,tx,@"INSERT dbo.Ofertas
                 (IdPublicacion,IdUsuarioOfertante,Mensaje,CantidadSolicitada,FechaPropuestaEntrega)
-                OUTPUT INSERTED.IdOferta VALUES(@p,@u,@m,@c,@f)",ct,
+                VALUES(@p,@u,@m,@c,@f); SELECT CONVERT(int,SCOPE_IDENTITY())",ct,
                 SqlStore.P("@p",r.IdPublicacion),SqlStore.P("@u",usuario),
                 SqlStore.P("@m",r.Mensaje?.Trim()),SqlStore.P("@c",r.CantidadSolicitada),
                 SqlStore.P("@f",r.FechaPropuestaEntrega.Value.Date)))!);

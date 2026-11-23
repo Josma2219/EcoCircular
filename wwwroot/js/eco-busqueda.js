@@ -4,7 +4,8 @@
  if(form)form.querySelector('input').value=q;
  if(!q){root.textContent='Escribí un término para buscar.';return;}
  if(q.length>120){root.textContent='La búsqueda es demasiado larga.';return;}
- const match=(...fields)=>fields.some(x=>String(x||'').toLocaleLowerCase('es').includes(q.toLocaleLowerCase('es')));
+ const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
+ const match=(...fields)=>fields.some(x=>normalize(x).includes(normalize(q)));
  const section=(name,entries,urlOf,labelOf,extra)=>{
    const block=document.createElement('section');block.className='card border-0 shadow-sm p-4 mb-3';
    const h=document.createElement('h2');h.className='h4';h.textContent=name+' ('+entries.length+')';block.append(h);

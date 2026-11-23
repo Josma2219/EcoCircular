@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using System.Security.Claims;
 using EcoCircular.Web.Models.Backend;
 using EcoCircular.Web.Services.Backend;
@@ -16,8 +17,25 @@ public sealed class OrganizacionesApiController : ControllerBase
  public Task<List<Dictionary<string,object?>>> CooperativasAdmin(CancellationToken ct)=>_s.CooperativasAdministracion(ct);
  [Authorize(Roles="Administrador"),HttpGet("administracion/centros")]
  public Task<List<Dictionary<string,object?>>> CentrosAdmin(CancellationToken ct)=>_s.CentrosAdministracion(ct);
+ [Authorize(Roles="Cooperativa"),HttpGet("mis-cooperativas")]
+ public Task<List<Dictionary<string,object?>>> MisCooperativas(CancellationToken ct) => _s.MiOrganizacion(UsuarioId,ct);
+ [Authorize(Roles="Cooperativa"),HttpPost("seleccionar-cooperativa"),ValidateAntiForgeryToken]
+ public async Task<IActionResult> SeleccionarCooperativa([FromBody]SeleccionCooperativa solicitud,CancellationToken ct)
+ {
+   var organizaciones=await _s.MiOrganizacion(UsuarioId,ct);
+   if(!organizaciones.Any(o=>Convert.ToInt32(o["idCooperativa"])==solicitud.IdCooperativa))return Forbid();
+   Response.Cookies.Append("EcoCircular.Coop",solicitud.IdCooperativa.ToString(),new CookieOptions{
+     HttpOnly=true,Secure=Request.IsHttps,SameSite=SameSiteMode.Lax,IsEssential=true,Path="/"});
+   return Ok(new{mensaje="Cooperativa seleccionada."});
+ }
+ public sealed record SeleccionCooperativa(int IdCooperativa);
  [Authorize(Roles="Cooperativa"),HttpGet("mi-organizacion")]
- public async Task<IActionResult> MiOrganizacion(CancellationToken ct){var datos=await _s.MiOrganizacion(UsuarioId,ct);return datos.Count==0?NotFound(new{mensaje="No existe una cooperativa activa vinculada."}):Ok(datos[0]);}
+ public async Task<IActionResult> MiOrganizacion(CancellationToken ct){
+   var id=await _s.CooperativaDelUsuario(UsuarioId,ct);
+   var datos=await _s.MiOrganizacion(UsuarioId,ct);
+   var actual=datos.FirstOrDefault(o=>id.HasValue && Convert.ToInt32(o["idCooperativa"])==id.Value);
+   return actual is null?NotFound(new{mensaje="No existe una cooperativa activa vinculada."}):Ok(actual);
+ }
  [Authorize(Roles="Cooperativa"),HttpPut("mi-organizacion"),ValidateAntiForgeryToken]
  public async Task<IActionResult> EditarMiOrganizacion([FromBody]CooperativaPerfilEditar r,CancellationToken ct){if(!await _s.ActualizarMiOrganizacion(UsuarioId,r,ct))return BadRequest(new{mensaje="Organización no vinculada o datos inválidos."});await _a.RegistrarAsync(UsuarioId,"Cooperativas",null,"Editar","Perfil de mi organización");return Ok();}
  [HttpGet("centros/{id:int}/materiales")] public Task<List<Dictionary<string,object?>>> MatCentro(int id,CancellationToken ct)=>_s.MaterialesCentro(id,ct);

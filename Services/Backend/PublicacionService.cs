@@ -45,7 +45,7 @@ public sealed class PublicacionService
         // OFFSET tiene que mantenerse en rango de int para SQL Server.
         var salto = (int)Math.Min((long)(pagina - 1) * tamano, int.MaxValue);
         var where = @" WHERE p.Estado='Disponible' AND m.Activo=1 AND cm.Activa=1
-            AND (@texto IS NULL OR p.Titulo LIKE '%' + @texto + '%' OR p.Descripcion LIKE '%' + @texto + '%' OR m.Nombre LIKE '%' + @texto + '%' OR cm.Nombre LIKE '%' + @texto + '%')
+            AND (@texto IS NULL OR p.Titulo COLLATE Latin1_General_100_CI_AI LIKE '%' + @texto + '%' OR p.Descripcion COLLATE Latin1_General_100_CI_AI LIKE '%' + @texto + '%' OR m.Nombre COLLATE Latin1_General_100_CI_AI LIKE '%' + @texto + '%' OR cm.Nombre COLLATE Latin1_General_100_CI_AI LIKE '%' + @texto + '%')
             AND (@categoria IS NULL OR m.IdCategoria=@categoria)
             AND (@material IS NULL OR p.IdMaterial=@material)
             AND (@provincia IS NULL OR p.Provincia=@provincia)
@@ -75,7 +75,7 @@ public sealed class PublicacionService
 
     private async Task<string?> ValidarAsync(PublicacionGuardarRequest r, CancellationToken ct)
     {
-        r.Titulo = r.Titulo.Trim();
+        r.Titulo = r.Titulo?.Trim() ?? "";
         if (r.Titulo.Length == 0 || string.IsNullOrWhiteSpace(r.Provincia) ||
             string.IsNullOrWhiteSpace(r.Canton) || string.IsNullOrWhiteSpace(r.Distrito))
             return "Completá los campos obligatorios.";
@@ -102,9 +102,8 @@ public sealed class PublicacionService
         var id = await _db.ScalarAsync<int>(@"INSERT dbo.Publicaciones
             (IdUsuario,IdMaterial,IdUnidad,Titulo,Descripcion,Cantidad,TipoOperacion,
              PrecioReferencial,Provincia,Canton,Distrito,DireccionAproximada,EstadoConservacion)
-            OUTPUT INSERTED.IdPublicacion
             VALUES(@usuario,@material,@unidad,@titulo,@descripcion,@cantidad,@operacion,
-                   @precio,@provincia,@canton,@distrito,@direccion,@conservacion)",Param(r,usuario),ct);
+                   @precio,@provincia,@canton,@distrito,@direccion,@conservacion); SELECT CONVERT(int,SCOPE_IDENTITY())",Param(r,usuario),ct);
         return OperacionResultado.Ok("Publicación creada.",id);
     }
 

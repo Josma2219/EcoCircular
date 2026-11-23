@@ -14,7 +14,7 @@ public sealed class RecoleccionesService
    if(r.CantidadEstimada<=0 || r.IdUnidad<=0 || (r.FechaSolicitada.HasValue && r.FechaSolicitada.Value.Date<DateTime.UtcNow.Date))return 0;
    var valid=await _db.ScalarAsync<int>("SELECT COUNT(*) FROM dbo.CentrosAcopio c JOIN dbo.MaterialesAceptadosCentro a ON a.IdCentro=c.IdCentro JOIN dbo.UnidadesMedida un ON un.IdUnidad=@un WHERE c.Activo=1 AND c.IdCentro=@c AND a.IdMaterial=@m",P(("@c",r.IdCentro),("@m",r.IdMaterial),("@un",r.IdUnidad)),ct);
    if(valid==0)return 0;
-   return await _db.ScalarAsync<int>(@"INSERT dbo.SolicitudesRecoleccion(IdUsuario,IdCentro,IdMaterial,IdUnidad,CantidadEstimada,FechaSolicitada,Observaciones) OUTPUT INSERTED.IdSolicitud VALUES(@u,@c,@m,@un,@can,@fecha,@obs)",P(("@u",user),("@c",r.IdCentro),("@m",r.IdMaterial),("@un",r.IdUnidad),("@can",r.CantidadEstimada),("@fecha",r.FechaSolicitada?.Date),("@obs",r.Observaciones)),ct);
+   return await _db.ScalarAsync<int>(@"INSERT dbo.SolicitudesRecoleccion(IdUsuario,IdCentro,IdMaterial,IdUnidad,CantidadEstimada,FechaSolicitada,Observaciones) VALUES(@u,@c,@m,@un,@can,@fecha,@obs); SELECT CONVERT(int,SCOPE_IDENTITY())",P(("@u",user),("@c",r.IdCentro),("@m",r.IdMaterial),("@un",r.IdUnidad),("@can",r.CantidadEstimada),("@fecha",r.FechaSolicitada?.Date),("@obs",r.Observaciones)),ct);
  }
  public Task<int> Cancelar(int user,int id,CancellationToken ct)=>_db.ExecuteAsync("UPDATE dbo.SolicitudesRecoleccion SET Estado='Cancelada' WHERE IdSolicitud=@id AND IdUsuario=@u AND Estado='Pendiente'",P(("@u",user),("@id",id)),ct);
  public async Task<int> CambiarEstado(int user,int id,string estado,CancellationToken ct){
@@ -25,9 +25,22 @@ public sealed class RecoleccionesService
     if(r.PesoKg<=0)return false;
     await using var c=new SqlConnection(_cadena);await c.OpenAsync(ct);await using var tx=await c.BeginTransactionAsync(IsolationLevel.Serializable,ct);
     try{
-       var cmd=new SqlCommand(@"UPDATE s SET Estado='Completada' OUTPUT inserted.IdMaterial,inserted.IdCentro,inserted.IdUsuario FROM dbo.SolicitudesRecoleccion s JOIN dbo.CentrosAcopio ce ON ce.IdCentro=s.IdCentro JOIN dbo.MiembrosCooperativa mi ON mi.IdCooperativa=ce.IdCooperativa AND mi.Activo=1 WHERE mi.IdUsuario=@u AND s.IdSolicitud=@id AND s.Estado='Aceptada' AND NOT EXISTS(SELECT 1 FROM dbo.MovimientosReciclaje mv WHERE mv.IdSolicitud=s.IdSolicitud)",c,(SqlTransaction)tx);
-       cmd.Parameters.AddRange(P(("@u",user),("@id",id))); int material,centro,solicitante;
-       await using(var rd=await cmd.ExecuteReaderAsync(ct)){if(!await rd.ReadAsync(ct)){await rd.DisposeAsync();await tx.RollbackAsync(ct);return false;}material=rd.GetInt32(0);centro=rd.GetInt32(1);solicitante=rd.GetInt32(2);}
+       // Primero leemos con bloqueo; UPDATE OUTPUT sin INTO no funciona sobre tablas con triggers.
+       int material,centro,solicitante;
+       await using(var read=new SqlCommand(@"SELECT s.IdMaterial,s.IdCentro,s.IdUsuario FROM dbo.SolicitudesRecoleccion s WITH(UPDLOCK,HOLDLOCK)
+           JOIN dbo.CentrosAcopio ce ON ce.IdCentro=s.IdCentro
+           JOIN dbo.MiembrosCooperativa mi ON mi.IdCooperativa=ce.IdCooperativa AND mi.Activo=1
+           WHERE mi.IdUsuario=@u AND s.IdSolicitud=@id AND s.Estado='Aceptada'
+             AND NOT EXISTS(SELECT 1 FROM dbo.MovimientosReciclaje mv WHERE mv.IdSolicitud=s.IdSolicitud)",c,(SqlTransaction)tx)){
+           read.Parameters.AddRange(P(("@u",user),("@id",id)));
+           await using var rd=await read.ExecuteReaderAsync(ct);
+           if(!await rd.ReadAsync(ct)){await rd.CloseAsync();await tx.RollbackAsync(ct);return false;}
+           material=rd.GetInt32(0);centro=rd.GetInt32(1);solicitante=rd.GetInt32(2);
+       }
+       await using(var update=new SqlCommand("UPDATE dbo.SolicitudesRecoleccion SET Estado='Completada' WHERE IdSolicitud=@id AND Estado='Aceptada'",c,(SqlTransaction)tx)){
+           update.Parameters.Add(SqlStore.P("@id",id));
+           if(await update.ExecuteNonQueryAsync(ct)!=1){await tx.RollbackAsync(ct);return false;}
+       }
        await using(var insert=new SqlCommand("INSERT dbo.MovimientosReciclaje(IdMaterial,IdCentro,IdUsuario,IdSolicitud,PesoKg,Origen,Observaciones) VALUES(@m,@c,@u,@s,@kg,'Recoleccion',@o)",c,(SqlTransaction)tx)){
          insert.Parameters.AddRange(P(("@m",material),("@c",centro),("@u",solicitante),("@s",id),("@kg",r.PesoKg),("@o",r.Observaciones)));await insert.ExecuteNonQueryAsync(ct);}
        await tx.CommitAsync(ct);return true;

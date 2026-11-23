@@ -5,14 +5,14 @@
 <div class="col-md-6"><label class="form-label">Apellidos</label><input class="form-control" id="pfApellidos" required /></div>
 <div class="col-md-6"><label class="form-label">Correo (no editable)</label><input class="form-control" id="pfCorreo" readonly /></div>
 <div class="col-md-6"><label class="form-label">Teléfono</label><input class="form-control" id="pfTelefono" /></div>
-<div class="col-md-4"><label class="form-label">Provincia</label><input class="form-control" id="pfProvincia" required /></div>
-<div class="col-md-4"><label class="form-label">Cantón</label><input class="form-control" id="pfCanton" required /></div>
-<div class="col-md-4"><label class="form-label">Distrito</label><input class="form-control" id="pfDistrito" required /></div>
+<div class="col-md-4"><label class="form-label">Provincia</label><select class="form-select" id="pfProvincia" required><option value="">Cargando ubicaciones...</option></select></div>
+<div class="col-md-4"><label class="form-label">Cantón</label><select class="form-select" id="pfCanton" required><option value="">Cargando ubicaciones...</option></select></div>
+<div class="col-md-4"><label class="form-label">Distrito</label><select class="form-select" id="pfDistrito" required><option value="">Cargando ubicaciones...</option></select></div>
 <div class="col-12"><div class="alert d-none" id="pfMensaje"></div><button class="btn btn-success">Guardar cambios</button> <a class="btn btn-outline-secondary" href="/Cuenta/CambiarContrasena">Cambiar contraseña</a></div>
 </form></div></div></section>
 @section Scripts {<script>
 (async()=>{const fields=['Nombre','Apellidos','Correo','Telefono','Provincia','Canton','Distrito'];const box=document.getElementById('pfMensaje');
-try{const p=await EcoApi.request('seguridad/perfil');fields.forEach(k=>document.getElementById('pf'+k).value=p[k.charAt(0).toLowerCase()+k.slice(1)]??'');}catch(e){EcoApi.alert(box,e.message);}
-document.getElementById('perfilForm').addEventListener('submit',async e=>{e.preventDefault();const p={};fields.filter(x=>x!=='Correo').forEach(k=>p[k.charAt(0).toLowerCase()+k.slice(1)]=document.getElementById('pf'+k).value.trim());try{await EcoApi.request('seguridad/perfil','PUT',p);EcoApi.alert(box,'Perfil actualizado.',true);}catch(err){EcoApi.alert(box,err.message);}});
+try{const p=await EcoApi.request('seguridad/perfil');fields.filter(k=>!['Provincia','Canton','Distrito'].includes(k)).forEach(k=>document.getElementById('pf'+k).value=p[k.charAt(0).toLowerCase()+k.slice(1)]??'');await EcoGeografia.set('pf',p.provincia,p.canton,p.distrito);}catch(e){EcoApi.alert(box,e.message);}
+document.getElementById('perfilForm').addEventListener('submit',async e=>{e.preventDefault();const p={};fields.filter(x=>x!=='Correo').forEach(k=>p[k.charAt(0).toLowerCase()+k.slice(1)]=['Provincia','Canton','Distrito'].includes(k)?(document.getElementById('pf'+k).selectedOptions[0]?.textContent||'').trim():document.getElementById('pf'+k).value.trim());try{await EcoApi.request('seguridad/perfil','PUT',p);EcoApi.alert(box,'Perfil actualizado.',true);}catch(err){EcoApi.alert(box,err.message);}});
 })();
 </script>}

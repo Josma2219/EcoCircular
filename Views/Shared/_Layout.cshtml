@@ -18,6 +18,7 @@
             ("Resumen", "/Administracion", "grid-1x2"),
             ("Usuarios", "/Administracion/Usuarios", "people"),
             ("Publicaciones", "/Administracion/Publicaciones", "collection"),
+            ("Miembros", "/Administracion/Miembros", "person-lines-fill"),
             ("Cooperativas", "/Administracion/Cooperativas", "building"),
             ("Centros", "/Administracion/Centros", "geo-alt"),
             ("Catálogos", null, ""),
@@ -133,6 +134,10 @@
                         <div class="hello">@subtitle</div>
                     }
                 </div>
+                @if (role == "cooperativa") {
+                    <label class="visually-hidden" for="ecoCoopSelect">Cooperativa activa</label>
+                    <select id="ecoCoopSelect" class="form-select form-select-sm" style="max-width:210px" aria-label="Cooperativa activa"><option value="">Cargando organizaciones...</option></select>
+                }
                 <form class="search" action="/Home/Buscar" method="get" role="search"><i class="bi bi-search"></i><input name="q" type="search" placeholder="Buscar materiales, centros o cooperativas" aria-label="Búsqueda global" maxlength="120" required /></form>
                 <button class="ibtn" id="ecoBell" type="button" aria-label="Notificaciones" aria-expanded="false" aria-controls="ecoNotifications"><i class="bi bi-bell"></i><span id="ecoBellCount" class="badge rounded-pill bg-danger d-none" aria-label="Sin leer"></span></button><div id="ecoNotifications" class="eco-notifications shadow-lg d-none" role="region" aria-label="Notificaciones"><div class="d-flex align-items-center justify-content-between mb-2"><strong>Notificaciones</strong><button type="button" class="btn btn-sm btn-outline-success" id="ecoReadAll">Marcar todas leídas</button></div><div id="ecoNotificationList" class="small">Cargando...</div></div>
                 <div class="me">
@@ -200,9 +205,12 @@ else
 
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/eco-confirm.js" asp-append-version="true"></script>
+<script src="~/js/eco-geografia.js" asp-append-version="true"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
 <script src="~/js/ecocircular-api.js" asp-append-version="true"></script>
+<script src="~/js/eco-cooperativas.js" asp-append-version="true"></script>
 <script>document.getElementById("logoutForm")?.addEventListener("submit", async e => {e.preventDefault();try {await EcoApi.request("seguridad/salir","POST");location.href="/";}catch(err){alert(err.message);}});</script>
 <script src="~/js/eco-modulos.js" asp-append-version="true"></script>
 <script src="~/js/eco-portal.js" asp-append-version="true"></script>
