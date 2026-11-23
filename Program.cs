@@ -26,6 +26,8 @@ builder.Services.AddSession(options =>
 });
 
 var app = builder.Build();
+// El reporte PDF usa las fuentes y el logo guardados en wwwroot.
+EcoCircular.Web.Services.Backend.PdfInformeService.Configurar(app.Environment.WebRootPath);
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
