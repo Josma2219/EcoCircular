@@ -28,7 +28,7 @@ window.EcoGeografia=(()=>{
     reset(p,'Cargando provincias...');reset(c,'Seleccioná una provincia');reset(d,'Seleccioná un cantón');
     const init=async()=>{
       try {choices(p,await load('/api/ubicaciones/provincias'),'Elegí una provincia',initial.p);if(p.value)await changeProvince(initial.c,initial.d);}
-      catch(e){reset(p,'Ubicaciones no disponibles');p.title=e.message;console.warn(e);}
+      catch(e){reset(p,'No disponibles; seleccioná Reintentar');p.add(new Option('Reintentar carga', 'retry'));p.disabled=false;p.title=e.message;console.warn(e);}
     };
     async function changeProvince(prefC='',prefD=''){
       reset(c,'Cargando cantones...');reset(d,'Seleccioná un cantón');
@@ -42,7 +42,7 @@ window.EcoGeografia=(()=>{
       try{choices(d,await load('/api/ubicaciones/distritos/'+p.value+'/'+c.value),'Elegí un distrito',prefD);}
       catch(e){reset(d,'No se pudieron cargar distritos');console.warn(e);}
     }
-    p.addEventListener('change',()=>changeProvince());c.addEventListener('change',()=>changeCanton());
+    p.addEventListener('change',()=>{if(p.value==='retry'){init();return;}changeProvince();});c.addEventListener('change',()=>changeCanton());
     const initialized=init();
     const key=p.id.replace(/(Provincia|Prov)$/,'');
     controllers.set(key,async (province,canton,district)=>{

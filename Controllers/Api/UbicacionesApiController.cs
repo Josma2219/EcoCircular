@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Net.Http;
+using System.Text.Json;
 
 namespace EcoCircular.Web.Controllers.Api;
 
@@ -24,19 +25,45 @@ public sealed class UbicacionesApiController : ControllerBase
     public Task<IActionResult> Distritos(int provincia,int canton,CancellationToken ct) =>
         provincia is >= 1 and <= 7 && canton is >= 1 and <= 99 ? Obtener($"provincia/{provincia}/canton/{canton}/distritos.json",ct) : Task.FromResult<IActionResult>(BadRequest());
 
-    private async Task<IActionResult> Obtener(string ruta,CancellationToken ct)
+    // Los proveedores comparten las mismas rutas y el formato { "id": "Nombre" }.
+    // Fallback externo para evitar indisponibilidad por una sola API pública.
+    private static readonly string[] Proveedores =
     {
-        try
+        "https://ubicaciones.paginasweb.cr/",
+        "https://ubicaciones-cr.ryze-cr.workers.dev/"
+    };
+
+    private async Task<IActionResult> Obtener(string ruta, CancellationToken ct)
+    {
+        foreach (var proveedor in Proveedores)
         {
-            using var response=await Client.GetAsync("https://ubicaciones.paginasweb.cr/"+ruta,ct);
-            if(!response.IsSuccessStatusCode) return StatusCode(503,new {mensaje="Catálogo territorial no disponible."});
-            var json=await response.Content.ReadAsStringAsync(ct);
-            return Content(json,"application/json; charset=utf-8");
+            try
+            {
+                using var respuesta = await Client.GetAsync(proveedor + ruta, ct);
+                if (!respuesta.IsSuccessStatusCode)
+                {
+                    _logger.LogWarning("Proveedor territorial {Proveedor} devolvió HTTP {Codigo} para {Ruta}",
+                        proveedor, (int)respuesta.StatusCode, ruta);
+                    continue;
+                }
+                var json = await respuesta.Content.ReadAsStringAsync(ct);
+                using var documento = JsonDocument.Parse(json);
+                if (documento.RootElement.ValueKind != JsonValueKind.Object)
+                {
+                    _logger.LogWarning("Formato territorial inesperado en {Proveedor}", proveedor);
+                    continue;
+                }
+                return Content(json, "application/json; charset=utf-8");
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw; // El cliente cerró la solicitud; no seguir consultando proveedores.
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+            {
+                _logger.LogWarning(ex, "Proveedor territorial no disponible {Proveedor} {Ruta}", proveedor, ruta);
+            }
         }
-        catch(Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-        {
-            _logger.LogWarning(ex,"No se pudo consultar la ubicación {Ruta}",ruta);
-            return StatusCode(503,new {mensaje="No se pudo cargar el catálogo de ubicaciones. Intentá de nuevo."});
-        }
+        return StatusCode(503, new { mensaje = "Catálogo de ubicaciones temporalmente no disponible. Intentá de nuevo." });
     }
 }
