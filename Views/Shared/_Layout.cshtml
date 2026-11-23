@@ -8,8 +8,12 @@
     if (path.StartsWithSegments("/Administracion")) { role = "admin"; }
     else if (path.StartsWithSegments("/PanelCooperativa")) { role = "cooperativa"; }
     else if (path.StartsWithSegments("/Usuario") || path.StartsWithSegments("/Ofertas") || path.StartsWithSegments("/Intercambios")
-             || path.StartsWithSegments("/Publicaciones/MisPublicaciones") || path.StartsWithSegments("/Recolecciones/MisSolicitudes")
-             || path.StartsWithSegments("/Cuenta/Perfil") || path.StartsWithSegments("/Cuenta/CambiarContrasena")) { role = "ciudadano"; }
+             || path.StartsWithSegments("/Publicaciones/MisPublicaciones") || path.StartsWithSegments("/Recolecciones/MisSolicitudes")) { role = "ciudadano"; }
+    else if (path.StartsWithSegments("/Cuenta/Perfil") || path.StartsWithSegments("/Cuenta/CambiarContrasena"))
+    {
+        // Perfil y contraseña son de todos los roles: el menú lateral se elige según el rol real del usuario.
+        role = User.IsInRole("Administrador") ? "admin" : User.IsInRole("Cooperativa") ? "cooperativa" : "ciudadano";
+    }
 
     // Menú lateral por rol: (texto, enlace, ícono). Enlace null = título de grupo.
     var nav = role switch
@@ -60,6 +64,8 @@
     if (role == "admin" && !User.IsInRole("Administrador") || role == "cooperativa" && !User.IsInRole("Cooperativa")) role = null;
     var roleName = role switch { "admin" => "Administrador", "cooperativa" => "Cooperativa", _ => "Ciudadano" };
     var roleUser = User.Identity?.Name ?? "Visitante";
+    // Destino del enlace "Mi panel" en el menú del usuario.
+    var panelUrl = User.IsInRole("Administrador") ? "/Administracion" : User.IsInRole("Cooperativa") ? "/PanelCooperativa" : "/Usuario";
     var helpTitle = role switch { "admin" => "Auditoría", "cooperativa" => "Registrar una entrega", _ => "¿Dónde reciclo esto?" };
     var helpText = role switch { "admin" => "Todos los cambios de catálogos quedan registrados.", "cooperativa" => "Usá \"Entrega directa\" cuando alguien llega al centro sin solicitud.", _ => "Buscá por material en el mapa de centros." };
     var rootPaths = new[] { "/Administracion", "/PanelCooperativa", "/Usuario", "/Publicaciones" };
@@ -105,6 +111,10 @@
                     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sideNav" aria-label="Cerrar menú"></button>
                 </div>
                 <a href="/" class="logo" aria-label="EcoCircular, ir al inicio"><img src="~/images/logo-ecocircular-nav.webp" alt="EcoCircular" /></a>
+                @if (role == "ciudadano")
+                {
+                    <a href="/Publicaciones/Crear" class="btn btn-eco sb-cta"><i class="bi bi-plus-lg me-1"></i>Publicar material</a>
+                }
                 <nav>
                     @foreach (var item in nav)
                     {
@@ -120,6 +130,7 @@
                 </nav>
                 <div class="help mt-4"><strong>@helpTitle</strong>@helpText</div>
                 <a href="/" class="back-site"><i class="bi bi-arrow-left"></i>Volver al sitio</a>
+                <button type="button" class="sb-logout" data-logout><i class="bi bi-box-arrow-right"></i>Cerrar sesión</button>
             </div>
         </aside>
 
@@ -135,9 +146,17 @@
                 </div>
                 <form class="search" action="/Home/Buscar" method="get" role="search"><i class="bi bi-search"></i><input name="q" type="search" placeholder="Buscar materiales, centros o cooperativas" aria-label="Búsqueda global" maxlength="120" required /></form>
                 <button class="ibtn" id="ecoBell" type="button" aria-label="Notificaciones" aria-expanded="false" aria-controls="ecoNotifications"><i class="bi bi-bell"></i><span id="ecoBellCount" class="badge rounded-pill bg-danger d-none" aria-label="Sin leer"></span></button><div id="ecoNotifications" class="eco-notifications shadow-lg d-none" role="region" aria-label="Notificaciones"><div class="d-flex align-items-center justify-content-between mb-2"><strong>Notificaciones</strong><button type="button" class="btn btn-sm btn-outline-success" id="ecoReadAll">Marcar todas leídas</button></div><div id="ecoNotificationList" class="small">Cargando...</div></div>
-                <div class="me">
-                    <span class="av"><i class="bi bi-person"></i></span>
-                    <div><strong>@roleUser</strong><small>@roleName</small></div>
+                <div class="eco-user">
+                    <button type="button" class="me eco-user-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ecoUserMenu">
+                        <span class="av"><i class="bi bi-person"></i></span>
+                        <span class="d-none d-md-block text-start"><strong>@roleUser</strong><small>@roleName</small></span>
+                        <i class="bi bi-chevron-down eco-user-caret"></i>
+                    </button>
+                    <div class="eco-user-menu" id="ecoUserMenu" role="menu">
+                        <a href="/Cuenta/Perfil" role="menuitem"><i class="bi bi-person-circle"></i>Mi perfil</a>
+                        <a href="@panelUrl" role="menuitem"><i class="bi bi-grid-1x2"></i>Mi panel</a>
+                        <button type="button" role="menuitem" class="danger" data-logout><i class="bi bi-box-arrow-right"></i>Cerrar sesión</button>
+                    </div>
                 </div>
             </header>
             <main class="content">
@@ -164,8 +183,14 @@ else
                     </ul>
                     <div class="d-flex flex-wrap gap-2 align-items-center">
                         @if (User.Identity?.IsAuthenticated == true) {
-                            <a class="btn btn-link-eco me-2" href="/Cuenta/Perfil">Mi perfil</a>
-                            <form id="logoutForm" class="d-inline"><button class="btn btn-outline-secondary" type="submit">Salir</button></form>
+                            <div class="eco-user eco-user-public me-2">
+                                <button type="button" class="eco-user-btn btn btn-link-eco" aria-haspopup="true" aria-expanded="false" aria-controls="ecoUserMenuPublic"><i class="bi bi-person-circle me-1"></i>@User.Identity?.Name<i class="bi bi-chevron-down ms-1 eco-user-caret"></i></button>
+                                <div class="eco-user-menu" id="ecoUserMenuPublic" role="menu">
+                                    <a href="/Cuenta/Perfil" role="menuitem"><i class="bi bi-person-circle"></i>Mi perfil</a>
+                                    <a href="@panelUrl" role="menuitem"><i class="bi bi-grid-1x2"></i>Mi panel</a>
+                                    <button type="button" role="menuitem" class="danger" data-logout><i class="bi bi-box-arrow-right"></i>Cerrar sesión</button>
+                                </div>
+                            </div>
                         } else {
                             <a class="btn btn-link-eco me-2" href="/Cuenta/Ingresar">Ingresar</a>
                         }
@@ -203,7 +228,7 @@ else
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
 <script src="~/js/ecocircular-api.js" asp-append-version="true"></script>
-<script>document.getElementById("logoutForm")?.addEventListener("submit", async e => {e.preventDefault();try {await EcoApi.request("seguridad/salir","POST");location.href="/";}catch(err){alert(err.message);}});</script>
+<script>document.querySelectorAll("[data-logout]").forEach(b => b.addEventListener("click", async e => {e.preventDefault();b.disabled=true;try {await EcoApi.request("seguridad/salir","POST");location.href="/";}catch(err){b.disabled=false;alert(err.message);}}));</script>
 <script src="~/js/eco-modulos.js" asp-append-version="true"></script>
 <script src="~/js/eco-portal.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
