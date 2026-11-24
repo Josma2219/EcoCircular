@@ -21,13 +21,14 @@ window.EcoApi = (() => {
     if (!res.ok) {
       if (res.status === 401) throw Error('Tu sesión terminó. Iniciá sesión para continuar.');
       if (res.status === 403) throw Error('No tenés permisos para esta acción.');
+      if (res.status === 409) throw Error(result?.mensaje || 'No se pudo realizar la operación debido al estado actual de los datos.');
       const details = result?.errors ? Object.values(result.errors).flat().join(' ') : null;
       throw Error(result?.mensaje || details || `No se completó la operación (${res.status}).`);
     }
     return result;
   }
   function alert(box, text, success=false) {
-    if (!box) return window.alert(text);
+    if (!box) { if(window.EcoNotice) return window.EcoNotice(text,{title:success?'Operación correcta':'Aviso'}); console.warn(text); return; }
     box.textContent = text; box.classList.remove('d-none','alert-danger','alert-success');
     box.classList.add(success ? 'alert-success' : 'alert-danger');
     box.setAttribute('role','alert');

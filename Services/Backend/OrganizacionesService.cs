@@ -4,6 +4,9 @@ using Microsoft.Data.SqlClient;
 using EcoCircular.Web.Models.Backend;
 namespace EcoCircular.Web.Services.Backend;
 
+// Resultado de negocio tipado: una restricción esperada nunca se comunica como excepción 500.
+public enum EstadoActualizacionCentro { Actualizado, SinPermiso, RecoleccionesAbiertas, MaterialInvalido }
+
 public sealed class OrganizacionesService
 {
     private readonly SqlStore _db;
@@ -91,8 +94,8 @@ public sealed class OrganizacionesService
         if(id==null)return await _db.ScalarAsync<int>(@"INSERT dbo.CentrosAcopio(IdCooperativa,Nombre,Telefono,Correo,Provincia,Canton,Distrito,Direccion,Latitud,Longitud,Horario) OUTPUT INSERTED.IdCentro VALUES(@co,@n,@t,@e,@p,@ca,@di,@dir,@lat,@lon,@h)",q,ct);
         return await _db.ExecuteAsync(@"UPDATE dbo.CentrosAcopio SET IdCooperativa=@co,Nombre=@n,Telefono=@t,Correo=@e,Provincia=@p,Canton=@ca,Distrito=@di,Direccion=@dir,Latitud=@lat,Longitud=@lon,Horario=@h,FechaActualizacion=SYSUTCDATETIME() WHERE IdCentro=@id",q,ct)>0?id.Value:0;
     }
-    public async Task<bool> ActualizarCentroDeCooperativa(int user,int centro,string? horario,IReadOnlyCollection<int> materiales,CancellationToken ct){
-        if(!await PoseeCentro(user,centro,ct))return false;
+    public async Task<EstadoActualizacionCentro> ActualizarCentroDeCooperativa(int user,int centro,string? horario,IReadOnlyCollection<int> materiales,CancellationToken ct){
+        if(!await PoseeCentro(user,centro,ct))return EstadoActualizacionCentro.SinPermiso;
         await using var c=new SqlConnection(_cadena); await c.OpenAsync(ct); await using var tx=await c.BeginTransactionAsync(ct);
         try{
             await using(var cmd=new SqlCommand("UPDATE dbo.CentrosAcopio SET Horario=@h,FechaActualizacion=SYSUTCDATETIME() WHERE IdCentro=@id",c,(SqlTransaction)tx)){cmd.Parameters.AddRange(P(("@h",horario),("@id",centro)));await cmd.ExecuteNonQueryAsync(ct);}
@@ -104,13 +107,13 @@ public sealed class OrganizacionesService
                     WHERE IdCentro=@c AND IdMaterial=@m AND Estado IN ('Pendiente','Aceptada')",c,(SqlTransaction)tx);
                 check.Parameters.AddRange(P(("@c",centro),("@m",oldMaterial)));
                 if(Convert.ToInt32(await check.ExecuteScalarAsync(ct))>0)
-                    throw new InvalidOperationException("No podés quitar un material con recolecciones abiertas.");
+                    { await tx.RollbackAsync(ct); return EstadoActualizacionCentro.RecoleccionesAbiertas; }
             }
             await using(var cmd=new SqlCommand("DELETE FROM dbo.MaterialesAceptadosCentro WHERE IdCentro=@id",c,(SqlTransaction)tx)){cmd.Parameters.AddWithValue("@id",centro);await cmd.ExecuteNonQueryAsync(ct);}
             foreach(var id in materiales.Distinct()){
-                await using var cmd=new SqlCommand("INSERT dbo.MaterialesAceptadosCentro(IdCentro,IdMaterial) SELECT @c,IdMaterial FROM dbo.Materiales WHERE IdMaterial=@m AND Activo=1",c,(SqlTransaction)tx);cmd.Parameters.AddRange(P(("@c",centro),("@m",id)));if(await cmd.ExecuteNonQueryAsync(ct)!=1)throw new InvalidOperationException("Material inválido.");}
-            await tx.CommitAsync(ct);return true;
-        }catch{await tx.RollbackAsync(ct);throw;}
+                await using var cmd=new SqlCommand("INSERT dbo.MaterialesAceptadosCentro(IdCentro,IdMaterial) SELECT @c,IdMaterial FROM dbo.Materiales WHERE IdMaterial=@m AND Activo=1",c,(SqlTransaction)tx);cmd.Parameters.AddRange(P(("@c",centro),("@m",id)));if(await cmd.ExecuteNonQueryAsync(ct)!=1){await tx.RollbackAsync(ct);return EstadoActualizacionCentro.MaterialInvalido;}}
+            await tx.CommitAsync(ct);return EstadoActualizacionCentro.Actualizado;
+        }catch{await tx.RollbackAsync(CancellationToken.None);throw;}
     }
     private static async Task<List<int>> LeerMaterialesCentro(SqlConnection c,SqlTransaction tx,int centro,CancellationToken ct)
     {

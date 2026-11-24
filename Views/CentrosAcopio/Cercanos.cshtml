@@ -1,6 +1,11 @@
 @{ ViewData["Title"]="Centros cercanos"; }
 <section class="container-fluid py-4" data-eco-module="cercanos">
 <h1 class="h3 mb-3">Centros cercanos</h1><div data-feedback class="alert d-none" role="alert"></div>
-<button type="button" data-locate class="btn btn-success mb-3">Usar mi ubicación</button><p>La distancia es aproximada en línea recta.</p><div class="table-responsive bg-white rounded shadow-sm p-3" data-list></div>
+<p>Podés consultar todos los centros o buscar manualmente por cantón, distrito y provincia sin compartir tu ubicación.</p>
+<form id="ecoNearbyFilters" class="row g-2 mb-3"><div class="col-md-5"><label class="form-label">Ubicación (opcional)</label><input class="form-control" name="ubicacion" placeholder="Ej. San José, Alajuelita" maxlength="80"></div>
+<div class="col-md-4"><label class="form-label">Material aceptado</label><select class="form-select" name="material"><option value="">Todos los materiales</option></select></div>
+<div class="col-md-3 align-self-end"><button class="btn btn-outline-success w-100">Buscar manualmente</button></div></form>
+<div class="d-flex flex-wrap gap-2 mb-3"><button type="button" data-locate class="btn btn-success">Usar mi ubicación</button><a href="/CentrosAcopio/Mapa" class="btn btn-outline-secondary">Volver al mapa</a></div>
+<p>Las distancias son aproximadas en línea recta; la búsqueda manual no requiere permiso de ubicación.</p><div class="table-responsive bg-white rounded shadow-sm p-3" data-list></div>
 
 </section>

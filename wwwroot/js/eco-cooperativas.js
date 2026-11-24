@@ -10,7 +10,7 @@
     select.addEventListener('change',async()=>{
       select.disabled=true;
       try{await EcoApi.request('organizaciones/seleccionar-cooperativa','POST',{idCooperativa:+select.value});location.reload();}
-      catch(e){select.disabled=false;window.alert(e.message);}
+      catch(e){select.disabled=false;await EcoNotice(e.message,{title:'No fue posible cambiar de cooperativa'});}
     });
   }catch(e){select.replaceChildren(new Option('Error al cargar organizaciones',''));select.disabled=true;console.warn(e);}
 })();

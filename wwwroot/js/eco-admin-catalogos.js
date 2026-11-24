@@ -55,7 +55,7 @@
      else if(mode==='publicaciones'){
        td.append(btn('Ver',()=>location.assign('/Publicaciones/Detalle/'+item.idPublicacion)));
        if(item.estado==='Disponible')td.append(btn('Retirar',async()=>{
-         const motivo=window.prompt('Motivo para retirar la publicación (mínimo 8 caracteres):');
+         const motivo=await EcoPrompt({title:'Retirar publicación',message:'Ingresá el motivo de la moderación. Esta acción se registrará en auditoría.',inputLabel:'Motivo de retiro',placeholder:'Describí por qué se retira...',minLength:8,confirmText:'Retirar publicación',danger:true});
          if(motivo===null)return;if(motivo.trim().length<8){msg('Ingresá un motivo de al menos 8 caracteres.');return;}
          await api('administracion/supervision/publicaciones/'+item.idPublicacion+'/retirar','PATCH',{motivo:motivo.trim()});msg('Publicación retirada y auditada.',true);await load();
        },'btn-outline-danger'));
@@ -64,7 +64,7 @@
        td.append(btn('Editar',()=>openForm(item)));
        if(mode!=='unidades'){
          const active=mode==='categorias'?item.activa:item.activo;
-         td.append(btn(active?'Desactivar':'Activar',async()=>{if(!confirm('¿Cambiar el estado?'))return;const path='catalogos/'+mode+'/'+(item.idCategoria??item.idMaterial)+'/estado';await api(path,'PATCH',{activo:!active});msg('Estado actualizado.',true);await load();},'btn-outline-secondary'));
+         td.append(btn(active?'Desactivar':'Activar',async()=>{if(!await EcoConfirm({title:'Cambiar estado',message:'¿Querés cambiar el estado de este registro?',confirmText:'Cambiar estado',danger:true}))return;const path='catalogos/'+mode+'/'+(item.idCategoria??item.idMaterial)+'/estado';await api(path,'PATCH',{activo:!active});msg('Estado actualizado.',true);await load();},'btn-outline-secondary'));
        }
      }
      row.append(td);tbody.append(row);

@@ -237,7 +237,7 @@ else
 <script src="~/js/site.js" asp-append-version="true"></script>
 <script src="~/js/ecocircular-api.js" asp-append-version="true"></script>
 <script src="~/js/eco-cooperativas.js" asp-append-version="true"></script>
-<script>document.querySelectorAll("[data-logout]").forEach(b => b.addEventListener("click", async e => {e.preventDefault();b.disabled=true;try {await EcoApi.request("seguridad/salir","POST");location.href="/";}catch(err){b.disabled=false;alert(err.message);}}));</script>
+<script>document.querySelectorAll("[data-logout]").forEach(b => b.addEventListener("click", async e => {e.preventDefault();b.disabled=true;try {await EcoApi.request("seguridad/salir","POST");location.href="/";}catch(err){b.disabled=false;await EcoNotice(err.message,{title:'No se pudo cerrar sesión'});}}));</script>
 <script src="~/js/eco-modulos.js" asp-append-version="true"></script>
 <script src="~/js/eco-portal.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)

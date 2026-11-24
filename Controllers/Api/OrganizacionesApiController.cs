@@ -69,7 +69,21 @@ public sealed class OrganizacionesApiController : ControllerBase
  [Authorize(Roles="Administrador,Cooperativa"),HttpPost("cooperativas/{id:int}/materiales"),ValidateAntiForgeryToken]public async Task<IActionResult> VincularMaterial(int id,[FromBody]MaterialVinculo r,CancellationToken ct)=>await _s.AsociarMaterial(User.IsInRole("Administrador")?null:UsuarioId,id,r,false,null,ct)?Ok():BadRequest(new{mensaje="Material inválido o sin permisos."});
  [Authorize(Roles="Administrador,Cooperativa"),HttpDelete("cooperativas/{id:int}/materiales/{material:int}"),ValidateAntiForgeryToken]
  public async Task<IActionResult> QuitarMaterial(int id,int material,CancellationToken ct)=>await _s.QuitarMaterial(User.IsInRole("Administrador")?null:UsuarioId,id,material,ct)?Ok():BadRequest(new{mensaje="Material no asociado o sin permisos."});
- [Authorize(Roles="Administrador,Cooperativa"),HttpPut("centros/{id:int}/datos-cooperativa"),ValidateAntiForgeryToken]public async Task<IActionResult> DatosCooperativa(int id,[FromBody]CentroCoopEditar r,CancellationToken ct)=>await _s.ActualizarCentroDeCooperativa(UsuarioId,id,r.Horario,r.Materiales??Array.Empty<int>(),ct)?Ok():Forbid();
+ [Authorize(Roles="Administrador,Cooperativa"),HttpPut("centros/{id:int}/datos-cooperativa"),ValidateAntiForgeryToken]
+ public async Task<IActionResult> DatosCooperativa(int id,[FromBody]CentroCoopEditar r,CancellationToken ct)
+ {
+   var estado=await _s.ActualizarCentroDeCooperativa(UsuarioId,id,r.Horario,r.Materiales??Array.Empty<int>(),ct);
+   return estado switch
+   {
+     EstadoActualizacionCentro.Actualizado => Ok(new {mensaje="Centro actualizado correctamente."}),
+     EstadoActualizacionCentro.SinPermiso => Forbid(),
+     EstadoActualizacionCentro.RecoleccionesAbiertas => Conflict(new {
+       mensaje="No se puede quitar el material porque tiene solicitudes de recolección pendientes o aceptadas. Completá o cerrá esas solicitudes antes de retirarlo."}),
+     EstadoActualizacionCentro.MaterialInvalido => BadRequest(new {
+       mensaje="Uno de los materiales seleccionados no está disponible. Revisá la selección."}),
+     _ => StatusCode(500,new {mensaje="No se pudo actualizar el centro."})
+   };
+ }
  static bool Coords(CentroGuardar r)=>r.Latitud is >=-90 and <=90 && r.Longitud is >=-180 and <=180;
  public sealed record EstadoRequest(bool Activo);
  public sealed record CentroCoopEditar(string? Horario,int[]? Materiales);

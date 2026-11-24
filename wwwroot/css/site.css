@@ -605,3 +605,28 @@ body.role-admin       { --sig-grad: linear-gradient(135deg, #14275A 0%, #24438A 
 @media (prefers-reduced-motion: reduce) {
   .kpi-bar > i, .eco-user-menu, .eco-user-caret { transition: none; }
 }
+
+/* EcoCircular: imágenes de catálogo con proporción uniforme, sin recortes del material. */
+#catItems .image-place {
+  height: 220px;
+  min-height: 220px;
+  overflow: hidden;
+}
+#catItems .image-place img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain !important;
+  background: #f6f8f5;
+}
+#detalleImagen {
+  min-height: 340px;
+  overflow: hidden;
+}
+#detalleImagen img {
+  max-width: 100%;
+  object-fit: contain;
+}
+#galeria button:focus-visible {
+  outline: 3px solid #1f6038;
+  outline-offset: 2px;
+}

@@ -26,7 +26,7 @@ async function cargarImagenes(){
   for(const foto of fotos){
     const tarjeta=document.createElement('div');tarjeta.className='col-sm-6 col-lg-4';
     const cont=document.createElement('div');cont.className='border rounded p-2 h-100';
-    const imagen=document.createElement('img');imagen.src=foto.rutaArchivo;imagen.alt='Imagen de la publicación';imagen.loading='lazy';imagen.className='img-fluid rounded mb-2';imagen.style.maxHeight='150px';
+    const imagen=document.createElement('img');imagen.src=foto.rutaArchivo;imagen.alt='Imagen de la publicación';imagen.loading='lazy';imagen.className='img-fluid rounded mb-2';imagen.style.maxHeight='150px';imagen.style.width='100%';imagen.style.objectFit='contain';
     const boton=document.createElement('button');boton.type='button';boton.className='btn btn-outline-danger btn-sm w-100';boton.textContent='Eliminar imagen';
     boton.addEventListener('click',async()=>{
       boton.disabled=true;
