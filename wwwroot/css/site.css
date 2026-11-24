@@ -525,6 +525,8 @@ body.role-admin       { --sig-grad: linear-gradient(135deg, #14275A 0%, #24438A 
 .content > section.container { max-width: none; }
 .content > section > .btn-link:first-child { color: #fff; font-weight: 600; text-decoration: none; padding-top: 0; }
 .content > section > .btn-link:first-child:hover { color: rgba(255,255,255,.8); }
+/* Frase de ayuda que queda directamente sobre la banda de color: en blanco para que se lea */
+.content > section > p:first-child { color: rgba(255,255,255,.92) !important; font-weight: 500; margin-bottom: 18px; }
 .content > section > .d-flex > .btn-success,
 .content > section > .d-flex > .btn-eco { background: #fff; color: var(--eco-bosque); border-color: #fff; }
 .content > section > .d-flex > .btn-success:hover { background: var(--eco-hoja-50); color: var(--eco-bosque-700); }
