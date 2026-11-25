@@ -12,6 +12,14 @@
  unidades:{url:'catalogos/unidades',cols:[['idUnidad','ID'],['nombre','Unidad'],['simbolo','Símbolo'],['esMasa','Es masa']]},
  publicaciones:{url:'administracion/supervision/publicaciones',cols:[['idPublicacion','ID'],['titulo','Publicación'],['material','Material'],['provincia','Provincia'],['estado','Estado']]}};
  let records=[],roles=[],cats=[];
+ // Cada tipo de catálogo tiene su propia llave primaria. Materiales incluye
+ // idCategoria como clave foránea: nunca usarla como identificador del material.
+ const recordId=(kind,item)=>{
+   const field={categorias:'idCategoria',materiales:'idMaterial',unidades:'idUnidad'}[kind];
+   const id=field==null?null:Number(item?.[field]);
+   if(!Number.isInteger(id)||id<=0)throw Error('No se pudo identificar el registro seleccionado.');
+   return id;
+ };
  const btn=(title,fn,css='btn-outline-success')=>{const b=el('button','btn btn-sm '+css,title);b.type='button';b.onclick=()=>Promise.resolve(fn()).catch(e=>msg(e.message));return b;};
  function makeField(label,name,value='',type='text'){
    const wrap=el('div','col-md-6 mb-3');const l=el('label','form-label',label),f=el('input','form-control');f.name=name;f.value=value??'';f.type=type;f.required=true;wrap.append(l,f);return wrap;
@@ -33,7 +41,7 @@
    form.onsubmit=async e=>{e.preventDefault();const fd=new FormData(form);const payload=Object.fromEntries(fd.entries());
      if(mode==='materiales'){payload.idCategoria=+payload.idCategoria;payload.reciclable=form.elements.reciclable.checked;}
      if(mode==='unidades')payload.esMasa=form.elements.esMasa.checked;
-     try{const id=item?.idCategoria??item?.idMaterial??item?.idUnidad;
+     try{const id=item?recordId(mode,item):null;
        await api('catalogos/'+mode+(item?'/'+id:''),item?'PUT':'POST',payload);msg('Registro guardado correctamente.',true);editor.replaceChildren();await load();
      }catch(error){msg(error.message);}
    };
@@ -64,7 +72,19 @@
        td.append(btn('Editar',()=>openForm(item)));
        if(mode!=='unidades'){
          const active=mode==='categorias'?item.activa:item.activo;
-         td.append(btn(active?'Desactivar':'Activar',async()=>{if(!await EcoConfirm({title:'Cambiar estado',message:'¿Querés cambiar el estado de este registro?',confirmText:'Cambiar estado',danger:true}))return;const path='catalogos/'+mode+'/'+(item.idCategoria??item.idMaterial)+'/estado';await api(path,'PATCH',{activo:!active});msg('Estado actualizado.',true);await load();},'btn-outline-secondary'));
+         td.append(btn(active?'Desactivar':'Activar',async()=>{
+           const id=recordId(mode,item);
+           const nuevoEstado=!active;
+           const accion=nuevoEstado?'activar':'desactivar';
+           if(!await EcoConfirm({title:'Cambiar estado',message:`¿Querés ${accion} «${item.nombre}»?`,confirmText:nuevoEstado?'Activar':'Desactivar',danger:!nuevoEstado}))return;
+           await api(`catalogos/${mode}/${id}/estado`,'PATCH',{activo:nuevoEstado});
+           // No anunciar éxito hasta comprobar el estado actualizado del registro correcto.
+           if(!await load())return;
+           const actualizado=records.find(x=>Number(recordId(mode,x))===id);
+           const estadoActual=mode==='categorias'?actualizado?.activa:actualizado?.activo;
+           if(estadoActual!==nuevoEstado){msg('No se pudo verificar el cambio de estado. Actualizá la lista y revisá el registro.');return;}
+           msg(`«${item.nombre}» ${nuevoEstado?'activado':'desactivado'} correctamente.`,true);
+         },'btn-outline-secondary'));
        }
      }
      row.append(td);tbody.append(row);
@@ -78,7 +98,8 @@
    if(['categorias','materiales','unidades'].includes(mode)&&!document.getElementById('ecoAdminNew')){
       const b=btn('Agregar nuevo',()=>openForm(), 'btn-success');b.id='ecoAdminNew';const host=document.getElementById('ecoAdminFilter')?.parentElement;host?.append(b);
    }
- }catch(e){msg('No fue posible cargar los datos: '+e.message);}}
+   return true;
+ }catch(e){msg('No fue posible cargar los datos: '+e.message);return false;}}
  document.getElementById('ecoAdminFilter')?.addEventListener('input',render);
  document.getElementById('ecoAdminReload')?.addEventListener('click',load);
  await load();

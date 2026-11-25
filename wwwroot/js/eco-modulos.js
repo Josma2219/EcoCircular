@@ -11,8 +11,15 @@ const date=(x)=>x?String(x).slice(0,10):'';
 function table(items,columns,actions){const target=qs('[data-list]');if(!target)return;target.replaceChildren();if(!items.length){target.append(el('p','text-muted py-3','No hay registros para mostrar.'));return;}const tbl=el('table','table table-sm table-hover align-middle');const head=el('thead');const tr=el('tr');for(const [key,label] of columns)tr.append(el('th','',label));if(actions)tr.append(el('th','','Acciones'));head.append(tr);tbl.append(head);const body=el('tbody');for(const item of items){const row=el('tr');for(const [key] of columns){row.append(el('td','',display(item[key])));}if(actions){const cell=el('td');actions(item,cell);row.append(cell);}body.append(row);}tbl.append(body);target.append(tbl);}
 function btn(text,fn,style='btn-outline-success'){const b=el('button','btn btn-sm '+style,text);b.type='button';b.onclick=async()=>{try{await fn();}catch(e){err(e);}};return b;}
 function link(text,url){const a=el('a','btn btn-sm btn-outline-success',text);a.href=url;return a;}
-function fillSelect(select,items,id,name){select.replaceChildren(el('option','','Seleccione...'));for(const x of items){const o=el('option','',x[name]);o.value=x[id];select.append(o);}}
-const formData=()=>{const f=qs('form'),data=Object.fromEntries(new FormData(f).entries());for(const key of ['provincia','canton','distrito']){const el=f.elements.namedItem(key);if(el?.tagName==='SELECT')data[key]=el.selectedOptions[0]?.dataset.name||el.selectedOptions[0]?.textContent||'';}return data;};
+function fillSelect(select,items,id,name){select.replaceChildren(new Option('Seleccione...',''));for(const x of items){const o=el('option','',x[name]);o.value=x[id];select.append(o);}}
+const formData=()=>{const f=qs('form'),data=Object.fromEntries(new FormData(f).entries());
+ for(const key of ['provincia','canton','distrito']){
+   const field=f.elements.namedItem(key);
+   if(field?.tagName==='SELECT'){
+     if(!field.value||field.value==='retry')throw Error('Seleccioná provincia, cantón y distrito antes de guardar.');
+     data[key]=field.selectedOptions[0]?.dataset.name||field.selectedOptions[0]?.textContent||'';
+   }
+ }return data;};
 function attachSubmit(fn){const f=qs('form');if(!f)return;f.addEventListener('submit',async e=>{e.preventDefault();try{await fn(f);EcoApi.alert(box,'Operación realizada correctamente.',true);}catch(ex){err(ex);}});}
 // Indicadores en formato de lista con barra: la barra compara cada valor con el mayor de la lista.
 function renderCards(data){const d=qs('[data-stats]');if(!d)return;d.className='kpi-list kpi-cols mb-4';d.replaceChildren();const look=[['arrow-repeat','g'],['clipboard-data','b'],['cloud-check','y'],['check2-circle','b']];const vals=Object.values(data).map(x=>Number(x||0));const max=Math.max(0,...vals);let i=0;for(const [name,v] of Object.entries(data)){const [icon,tone]=look[i%look.length];const n=Number(v||0);const row=el('div','kpi-row kpi-'+tone),lbl=el('span','kpi-lbl'),bar=el('span','kpi-bar'),fill=el('i');lbl.append(el('i','bi bi-'+icon),document.createTextNode(name));fill.style.width=(max>0&&n>0?Math.max(4,n/max*100):0)+'%';bar.append(fill);row.append(lbl,bar,el('b','kpi-val',n.toLocaleString('es-CR')));d.append(row);i++;}}
@@ -128,7 +135,12 @@ if(mode==='coop-editar-organizacion'){
  const o=await api('organizaciones/mi-organizacion');for(const input of qs('form').elements)if(input.name && o[input.name]!=null)input.value=o[input.name];
  attachSubmit(async()=>{await api('organizaciones/mi-organizacion','PUT',formData());location.assign('/PanelCooperativa/MiOrganizacion');});return;
 }
-if(mode==='coop-materiales'){const co=await api('organizaciones/mi-cooperativa');const [items,mats]=await Promise.all([api(`organizaciones/cooperativas/${co.idCooperativa}/materiales`),api('catalogos/materiales')]);fillSelect(qs('[name=idMaterial]'),mats,'idMaterial','nombre');table(items,[['nombre','Material'],['observaciones','Observaciones']],(m,t)=>t.append(btn('Quitar',async()=>{if(!await EcoConfirm({title:'Quitar material',message:'¿Querés quitar este material de la cooperativa?',confirmText:'Quitar material',danger:true}))return;await api(`organizaciones/cooperativas/${co.idCooperativa}/materiales/${m.idMaterial}`,'DELETE');refresh();},'btn-outline-danger')));attachSubmit(async()=>{const v=formData();await api(`organizaciones/cooperativas/${co.idCooperativa}/materiales`,'POST',{idMaterial:+v.idMaterial,observaciones:v.observaciones});refresh();});return;}
+if(mode==='coop-materiales'){const co=await api('organizaciones/mi-cooperativa');const [items,mats]=await Promise.all([api(`organizaciones/cooperativas/${co.idCooperativa}/materiales`),api('catalogos/materiales')]);fillSelect(qs('[name=idMaterial]'),mats,'idMaterial','nombre');table(items,[['nombre','Material'],['observaciones','Observaciones']],(m,t)=>t.append(btn('Quitar',async()=>{if(!await EcoConfirm({title:'Quitar material',message:'¿Querés quitar este material de la cooperativa?',confirmText:'Quitar material',danger:true}))return;await api(`organizaciones/cooperativas/${co.idCooperativa}/materiales/${m.idMaterial}`,'DELETE');refresh();},'btn-outline-danger')));attachSubmit(async()=>{const v=formData();
+  const materialId=Number(v.idMaterial);
+  if(!Number.isInteger(materialId)||materialId<=0)throw Error('Seleccioná un material antes de presionar Agregar.');
+  if(items.some(x=>Number(x.idMaterial)===materialId))throw Error('Este material ya está asociado a la cooperativa.');
+  await api(`organizaciones/cooperativas/${co.idCooperativa}/materiales`,'POST',{idMaterial:materialId,observaciones:v.observaciones});
+  refresh();});return;}
 if(mode==='admin-miembros'){const coops=await api('organizaciones/administracion/cooperativas');const selected=qs('[name=idCooperativa]');
  fillSelect(selected,coops,'idCooperativa','nombre');
  const load=async()=>{const id=Number(selected.value);if(!id){table([],[]);return;}

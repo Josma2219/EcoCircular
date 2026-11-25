@@ -54,10 +54,33 @@ window.EcoGeografia=(()=>{
       return true;
     });
   }
+  // Selector de provincia para filtros de consulta (no es un formulario de dirección).
+  function filterProvince(id){
+    const s=document.getElementById(id);
+    if(!s||s.dataset.ecoGeoReady)return;
+    s.dataset.ecoGeoReady='1';
+    const previous=s.value;
+    async function init(){
+      try {
+        const data=await load('/api/ubicaciones/provincias');
+        choices(s,data,'Todas las provincias',previous);
+        // El módulo de centros filtra por nombre, no por código de provincia.
+        Array.from(s.options).forEach(o=>{if(o.value)o.value=o.textContent;});
+        if(previous)s.value=previous;
+      } catch(e){
+        s.replaceChildren(new Option('Todas las provincias',''));
+        s.add(new Option('Reintentar carga de provincias','retry'));
+        s.title=e.message;console.warn(e);
+      }
+    }
+    s.addEventListener('change',()=>{if(s.value==='retry'){init();return;}});
+    init();
+  }
   function scan(){
     for(const [a,b,c] of [['pubProvincia','pubCanton','pubDistrito'],['epProvincia','epCanton','epDistrito'],['pfProvincia','pfCanton','pfDistrito'],['regProv','regCanton','regDistrito'],['acProvincia','acCanton','acDistrito'],['ceProvincia','ceCanton','ceDistrito']]){
       wire(document.getElementById(a),document.getElementById(b),document.getElementById(c));
     }
+    filterProvince('ecoCentrosProvinciaFiltro');
   }
   document.readyState==='loading'?document.addEventListener('DOMContentLoaded',scan):scan();
   return {scan,set:async(prefix,province,canton,district)=>{scan();return await controllers.get(prefix)?.(province,canton,district);}};

@@ -66,7 +66,15 @@ public sealed class OrganizacionesApiController : ControllerBase
    return Ok();
  }
  [Authorize(Roles="Administrador"),HttpPost("miembros"),ValidateAntiForgeryToken]public async Task<IActionResult> VincularMiembro([FromBody]MiembroGuardar r,CancellationToken ct)=>await _s.VincularMiembro(r,ct)?Ok():BadRequest(new{mensaje="El usuario debe tener rol Cooperativa."});
- [Authorize(Roles="Administrador,Cooperativa"),HttpPost("cooperativas/{id:int}/materiales"),ValidateAntiForgeryToken]public async Task<IActionResult> VincularMaterial(int id,[FromBody]MaterialVinculo r,CancellationToken ct)=>await _s.AsociarMaterial(User.IsInRole("Administrador")?null:UsuarioId,id,r,false,null,ct)?Ok():BadRequest(new{mensaje="Material inválido o sin permisos."});
+ [Authorize(Roles="Administrador,Cooperativa"),HttpPost("cooperativas/{id:int}/materiales"),ValidateAntiForgeryToken]
+ public async Task<IActionResult> VincularMaterial(int id,[FromBody]MaterialVinculo r,CancellationToken ct)
+ {
+   if(id<=0)return BadRequest(new{mensaje="Seleccioná una cooperativa válida antes de agregar materiales."});
+   if(r.IdMaterial<=0)return BadRequest(new{mensaje="Seleccioná un material antes de presionar Agregar."});
+   if(await _s.AsociarMaterial(User.IsInRole("Administrador")?null:UsuarioId,id,r,false,null,ct))
+       return Ok(new{mensaje="Material agregado a la cooperativa."});
+   return BadRequest(new{mensaje="No se pudo asociar el material. Comprobá que esté activo, que no esté asociado previamente y que tengas permisos sobre esta cooperativa."});
+ }
  [Authorize(Roles="Administrador,Cooperativa"),HttpDelete("cooperativas/{id:int}/materiales/{material:int}"),ValidateAntiForgeryToken]
  public async Task<IActionResult> QuitarMaterial(int id,int material,CancellationToken ct)=>await _s.QuitarMaterial(User.IsInRole("Administrador")?null:UsuarioId,id,material,ct)?Ok():BadRequest(new{mensaje="Material no asociado o sin permisos."});
  [Authorize(Roles="Administrador,Cooperativa"),HttpPut("centros/{id:int}/datos-cooperativa"),ValidateAntiForgeryToken]

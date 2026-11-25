@@ -19,11 +19,11 @@ public sealed class UbicacionesApiController : ControllerBase
 
     [HttpGet("cantones/{provincia:int}")]
     public Task<IActionResult> Cantones(int provincia, CancellationToken ct) =>
-        provincia is >= 1 and <= 7 ? Obtener($"provincia/{provincia}/cantones.json",ct) : Task.FromResult<IActionResult>(BadRequest());
+        provincia is >= 1 and <= 7 ? Obtener($"provincia/{provincia}/cantones.json",ct) : Task.FromResult<IActionResult>(BadRequest(new { mensaje = "Seleccioná una provincia válida." }));
 
     [HttpGet("distritos/{provincia:int}/{canton:int}")]
     public Task<IActionResult> Distritos(int provincia,int canton,CancellationToken ct) =>
-        provincia is >= 1 and <= 7 && canton is >= 1 and <= 99 ? Obtener($"provincia/{provincia}/canton/{canton}/distritos.json",ct) : Task.FromResult<IActionResult>(BadRequest());
+        provincia is >= 1 and <= 7 && canton is >= 1 and <= 99 ? Obtener($"provincia/{provincia}/canton/{canton}/distritos.json",ct) : Task.FromResult<IActionResult>(BadRequest(new { mensaje = "Seleccioná una provincia y un cantón válidos." }));
 
     // Los proveedores comparten las mismas rutas y el formato { "id": "Nombre" }.
     // Fallback externo para evitar indisponibilidad por una sola API pública.
