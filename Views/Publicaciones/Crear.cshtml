@@ -12,7 +12,7 @@
 <div class="col-md-4"><label class="form-label">Cantón</label><select class="form-select" id="pubCanton" required><option value="">Cargando ubicaciones...</option></select></div>
 <div class="col-md-4"><label class="form-label">Distrito</label><select class="form-select" id="pubDistrito" required><option value="">Cargando ubicaciones...</option></select></div>
 <div class="col-12"><label class="form-label">Dirección aproximada (no compartás datos privados)</label><input class="form-control" id="pubDireccion" /></div>
-<div class="col-12"><label class="form-label" for="pubImagenes">Imágenes JPG/PNG (opcional, máximo 2 MB por archivo)</label>
+<div class="col-12"><label class="form-label" for="pubImagenes">Imágenes JPG/PNG (opcional, máximo 6 imágenes, 2 MB por archivo)</label>
 <input class="form-control" id="pubImagenes" type="file" accept="image/png,image/jpeg" multiple />
 <div class="d-flex align-items-center gap-2 mt-2"><button id="pubQuitarTodas" type="button" class="btn btn-sm btn-outline-danger d-none">Quitar todas las imágenes</button><span class="small text-muted" id="pubImagenResumen" aria-live="polite">Sin imágenes seleccionadas</span></div>
 <ul id="pubImagenLista" class="list-group mt-2" aria-label="Imágenes seleccionadas"></ul></div>
@@ -25,7 +25,7 @@ const imagenInput=document.getElementById('pubImagenes');
 const imagenLista=document.getElementById('pubImagenLista');
 const quitarTodas=document.getElementById('pubQuitarTodas');
 const imagenResumen=document.getElementById('pubImagenResumen');
-let seleccion=[];
+let seleccion=[];let principal=null;
 function actualizarImagenes(){
   const transfer=new DataTransfer();
   seleccion.forEach(archivo=>transfer.items.add(archivo));
@@ -33,17 +33,24 @@ function actualizarImagenes(){
   imagenLista.replaceChildren();
   quitarTodas.classList.toggle('d-none',seleccion.length===0);
   imagenResumen.textContent=seleccion.length===0?'Sin imágenes seleccionadas':`${seleccion.length} imagen(es) seleccionada(s)`;
+  if(!seleccion.includes(principal))principal=seleccion[0]||null;
   seleccion.forEach((archivo,i)=>{
     const fila=document.createElement('li');fila.className='list-group-item d-flex justify-content-between align-items-center gap-2';
     const nombre=document.createElement('span');nombre.className='text-truncate';nombre.textContent=archivo.name;
     const quitar=document.createElement('button');quitar.type='button';quitar.className='btn btn-sm btn-outline-danger';
     quitar.textContent='Quitar';quitar.setAttribute('aria-label',`Quitar imagen ${archivo.name}`);
     quitar.addEventListener('click',()=>{seleccion.splice(i,1);actualizarImagenes();});
-    fila.append(nombre,quitar);imagenLista.appendChild(fila);
+    const main=document.createElement('label');main.className='small d-flex align-items-center gap-1 ms-auto';
+    const radio=document.createElement('input');radio.type='radio';radio.name='imagenPrincipal';radio.checked=archivo===principal;
+    radio.addEventListener('change',()=>{principal=archivo;actualizarImagenes();});
+    main.append(radio,document.createTextNode('Principal'));
+    fila.append(nombre,main,quitar);imagenLista.appendChild(fila);
   });
 }
 imagenInput.addEventListener('change',()=>{
   const nuevos=Array.from(imagenInput.files);
+  if(seleccion.length+nuevos.filter(a=>!seleccion.some(x=>x.name===a.name&&x.size===a.size&&x.lastModified===a.lastModified)).length>6){EcoApi.alert(box,'Solo podés adjuntar hasta seis imágenes.');actualizarImagenes();return;}
+  if(nuevos.some(a=>!['image/png','image/jpeg'].includes(a.type)||a.size>2097152||a.size===0)){EcoApi.alert(box,'Cada imagen debe ser JPG o PNG y pesar entre 1 byte y 2 MB.');actualizarImagenes();return;}
   for(const archivo of nuevos){
     const duplicado=seleccion.some(a=>a.name===archivo.name&&a.size===archivo.size&&a.lastModified===archivo.lastModified);
     if(!duplicado)seleccion.push(archivo);
@@ -51,7 +58,8 @@ imagenInput.addEventListener('change',()=>{
   actualizarImagenes();
 });
 quitarTodas.addEventListener('click',()=>{seleccion=[];actualizarImagenes();});
-form.addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('pubEnviar');btn.disabled=true;try{const data={titulo:v('Titulo'),idMaterial:+v('Material'),idUnidad:+v('Unidad'),descripcion:v('Descripcion'),cantidad:+v('Cantidad'),tipoOperacion:v('Operacion'),precioReferencial:op.value==='Venta'?+v('Precio'):null,provincia:v('Provincia'),canton:v('Canton'),distrito:v('Distrito'),direccionAproximada:v('Direccion'),estadoConservacion:v('Conservacion')};const p=await EcoApi.request('intercambios/publicaciones','POST',data);const id=p.id;let failures=[];const files=document.getElementById('pubImagenes').files;for(const file of files){if(!['image/png','image/jpeg'].includes(file.type)||file.size>2097152){failures.push(file.name);continue;}const formData=new FormData();formData.append('archivo',file);try{await EcoApi.request(`intercambios/publicaciones/${id}/imagenes`,'POST',formData);}catch(err){failures.push(file.name);}}
+form.addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('pubEnviar');btn.disabled=true;try{const data={titulo:v('Titulo'),idMaterial:+v('Material'),idUnidad:+v('Unidad'),descripcion:v('Descripcion'),cantidad:+v('Cantidad'),tipoOperacion:v('Operacion'),precioReferencial:op.value==='Venta'?+v('Precio'):null,provincia:v('Provincia'),canton:v('Canton'),distrito:v('Distrito'),direccionAproximada:v('Direccion'),estadoConservacion:v('Conservacion')};const p=await EcoApi.request('intercambios/publicaciones','POST',data);const id=p.id;let failures=[];const files=Array.from(document.getElementById('pubImagenes').files);let principalId=null;const indicePrincipal=seleccion.indexOf(principal);for(const [indice,file] of files.entries()){if(!['image/png','image/jpeg'].includes(file.type)||file.size>2097152){failures.push(file.name);continue;}const formData=new FormData();formData.append('archivo',file);try{const result=await EcoApi.request(`intercambios/publicaciones/${id}/imagenes`,'POST',formData);if(indice===indicePrincipal)principalId=result.id;}catch(err){failures.push(file.name);}}
+if(principalId!=null){try{await EcoApi.request(`intercambios/publicaciones/${id}/imagenes/${principalId}/principal`,'PATCH');}catch(err){failures.push('Selección de imagen principal');}}
 if(failures.length){EcoApi.alert(box,'Publicación creada, pero algunas imágenes no se cargaron: '+failures.join(', '));}else location.assign('/Publicaciones/Detalle/'+id);
 }catch(err){EcoApi.alert(box,err.message);}finally{btn.disabled=false;}});
 })();

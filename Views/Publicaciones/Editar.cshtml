@@ -12,16 +12,27 @@
 <div class="col-md-4"><label class="form-label">Cantón</label><select class="form-select" id="epCanton" required><option value="">Cargando ubicaciones...</option></select></div>
 <div class="col-md-4"><label class="form-label">Distrito</label><select class="form-select" id="epDistrito" required><option value="">Cargando ubicaciones...</option></select></div>
 <div class="col-12"><label class="form-label">Dirección aproximada</label><input class="form-control" id="epDireccionAproximada" /></div>
-<div class="col-12"><label class="form-label">Imágenes guardadas (opcional)</label><div id="epImagenes" class="row g-2" aria-live="polite"></div><small class="text-muted">Podés eliminar imágenes ya guardadas; el material puede quedar sin imágenes.</small></div><div class="col-12"><div class="alert d-none" id="editMsg"></div><button class="btn btn-success">Guardar cambios</button> <a href="/Publicaciones/MisPublicaciones" class="btn btn-outline-secondary">Cancelar</a></div>
+<div class="col-12"><label class="form-label">Imágenes guardadas (opcional)</label><div id="epImagenes" class="row g-2" aria-live="polite"></div><small class="text-muted">Podés quitar imágenes o elegir la principal.</small>
+<div class="mt-3"><label for="epNuevasImagenes" class="form-label">Agregar imágenes (máximo seis en total; JPG/PNG de hasta 2 MB)</label>
+<input id="epNuevasImagenes" type="file" class="form-control" accept="image/jpeg,image/png" multiple />
+<p class="small text-muted mt-1" id="epNuevasResumen">Sin imágenes nuevas seleccionadas</p></div></div><div class="col-12"><div class="alert d-none" id="editMsg"></div><button class="btn btn-success">Guardar cambios</button> <a href="/Publicaciones/MisPublicaciones" class="btn btn-outline-secondary">Cancelar</a></div>
 </form></div></section>
 @section Scripts {<script>
 (async()=>{const id=Number(location.pathname.split('/').filter(Boolean).at(-1));const box=document.getElementById('editMsg');const get=k=>document.getElementById('ep'+k);try{
 const [pubs,m,u]=await Promise.all([EcoApi.request('intercambios/mis-publicaciones'),EcoApi.request('catalogos/materiales'),EcoApi.request('catalogos/unidades')]);const pub=pubs.find(x=>x.idPublicacion===id);if(!pub||pub.estado!=='Disponible')throw Error('No podés editar esta publicación.');m.forEach(x=>get('Material').add(new Option(x.nombre,x.idMaterial)));u.forEach(x=>get('Unidad').add(new Option(x.nombre,x.idUnidad)));
 const values={Titulo:pub.titulo,Material:pub.idMaterial,Descripcion:pub.descripcion,Cantidad:pub.cantidad,Unidad:pub.idUnidad,EstadoConservacion:pub.estadoConservacion,TipoOperacion:pub.tipoOperacion,PrecioReferencial:pub.precioReferencial,Provincia:pub.provincia,Canton:pub.canton,Distrito:pub.distrito,DireccionAproximada:pub.direccionAproximada};Object.entries(values).filter(([k])=>!['Provincia','Canton','Distrito'].includes(k)).forEach(([k,v])=>get(k).value=v??'');await EcoGeografia.set('ep',pub.provincia,pub.canton,pub.distrito);
 const imagenContenedor=document.getElementById('epImagenes');
+let imagenesGuardadas=0;const nuevasInput=document.getElementById('epNuevasImagenes');
+const nuevasResumen=document.getElementById('epNuevasResumen');let nuevas=[];
+nuevasInput.addEventListener('change',()=>{const files=Array.from(nuevasInput.files);
+ if(imagenesGuardadas+files.length>6){EcoApi.alert(box,'La publicación admite como máximo seis imágenes en total.');nuevasInput.value='';nuevas=[];return;}
+ if(files.some(x=>!['image/png','image/jpeg'].includes(x.type)||x.size===0||x.size>2097152)){EcoApi.alert(box,'Solo se permiten JPG o PNG de hasta 2 MB.');nuevasInput.value='';nuevas=[];return;}
+ nuevas=files;nuevasResumen.textContent=`${files.length} imagen(es) nueva(s) seleccionada(s)`;
+});
 async function cargarImagenes(){
   imagenContenedor.replaceChildren();
   const fotos=await EcoApi.request(`intercambios/publicaciones/${id}/imagenes`);
+  imagenesGuardadas=fotos.length;
   if(!fotos.length){const vacio=document.createElement('p');vacio.className='text-muted small';vacio.textContent='Esta publicación no tiene imágenes.';imagenContenedor.appendChild(vacio);return;}
   for(const foto of fotos){
     const tarjeta=document.createElement('div');tarjeta.className='col-sm-6 col-lg-4';
@@ -33,11 +44,16 @@ async function cargarImagenes(){
       try{await EcoApi.request(`intercambios/publicaciones/${id}/imagenes/${foto.idImagen}`,'DELETE');await cargarImagenes();}
       catch(error){EcoApi.alert(box,error.message);boton.disabled=false;}
     });
+    if(foto.esPrincipal){const badge=document.createElement('span');badge.className='badge text-bg-success d-block mb-2';badge.textContent='Imagen principal';cont.append(badge);}
+    else {const main=document.createElement('button');main.type='button';main.className='btn btn-outline-success btn-sm w-100 mb-2';main.textContent='Establecer como principal';main.addEventListener('click',async()=>{main.disabled=true;try{await EcoApi.request(`intercambios/publicaciones/${id}/imagenes/${foto.idImagen}/principal`,'PATCH');await cargarImagenes();}catch(e){EcoApi.alert(box,e.message);main.disabled=false;}});cont.append(main);}
     cont.append(imagen,boton);tarjeta.appendChild(cont);imagenContenedor.appendChild(tarjeta);
   }
 }
 await cargarImagenes();
 }catch(e){EcoApi.alert(box,e.message);}
-document.getElementById('editForm').addEventListener('submit',async e=>{e.preventDefault();const val=k=>['Provincia','Canton','Distrito'].includes(k)?(get(k).selectedOptions[0]?.textContent||'').trim():get(k).value.trim();const tipo=val('TipoOperacion');const data={titulo:val('Titulo'),idMaterial:+val('Material'),idUnidad:+val('Unidad'),descripcion:val('Descripcion'),cantidad:+val('Cantidad'),estadoConservacion:val('EstadoConservacion'),tipoOperacion:tipo,precioReferencial:tipo==='Venta'?+val('PrecioReferencial'):null,provincia:val('Provincia'),canton:val('Canton'),distrito:val('Distrito'),direccionAproximada:val('DireccionAproximada')};try{await EcoApi.request(`intercambios/publicaciones/${id}`,'PUT',data);location.assign('/Publicaciones/MisPublicaciones');}catch(err){EcoApi.alert(box,err.message);}});
+document.getElementById('editForm').addEventListener('submit',async e=>{e.preventDefault();const val=k=>['Provincia','Canton','Distrito'].includes(k)?(get(k).selectedOptions[0]?.textContent||'').trim():get(k).value.trim();const tipo=val('TipoOperacion');const data={titulo:val('Titulo'),idMaterial:+val('Material'),idUnidad:+val('Unidad'),descripcion:val('Descripcion'),cantidad:+val('Cantidad'),estadoConservacion:val('EstadoConservacion'),tipoOperacion:tipo,precioReferencial:tipo==='Venta'?+val('PrecioReferencial'):null,provincia:val('Provincia'),canton:val('Canton'),distrito:val('Distrito'),direccionAproximada:val('DireccionAproximada')};try{await EcoApi.request(`intercambios/publicaciones/${id}`,'PUT',data);
+let errores=[];for(const file of nuevas){const form=new FormData();form.append('archivo',file);try{await EcoApi.request(`intercambios/publicaciones/${id}/imagenes`,'POST',form);}catch(e){errores.push(`${file.name}: ${e.message}`);}}
+if(errores.length){EcoApi.alert(box,'Cambios guardados, pero fallaron algunas imágenes: '+errores.join('; '));await cargarImagenes();}
+else location.assign('/Publicaciones/MisPublicaciones');}catch(err){EcoApi.alert(box,err.message);}});
 })();
 </script>}

@@ -1,14 +1,47 @@
 @{ ViewData["Title"] = "Explorar materiales"; }
 <section class="page-band"><div class="container d-flex justify-content-between align-items-end flex-wrap gap-3"><div><h1>Materiales disponibles</h1><p>Encontrá materiales para reutilizar, donar o intercambiar.</p></div><a class="btn btn-white" href="/Publicaciones/Crear"><i class="bi bi-plus-lg me-1"></i>Publicar material</a></div></section>
 <section class="container page-lift pb-5">
-<form id="catalogForm" class="card border-0 shadow p-3 mb-4"><div class="row g-2"><div class="col-md-5"><input id="catBuscar" class="form-control" placeholder="Buscar por título o descripción" /></div><div class="col-md-3"><select id="catCategoria" class="form-select"><option value="">Todas las categorías</option></select></div><div class="col-md-3"><select id="catOperacion" class="form-select"><option value="">Todas las operaciones</option><option value="Donacion">Donación</option><option value="Intercambio">Intercambio</option><option value="Venta">Venta</option></select></div><div class="col-md-1"><button class="btn btn-outline-success w-100">Buscar</button></div></div></form>
+<form id="catalogForm" class="card border-0 shadow p-3 mb-4">
+<div class="row g-2">
+<div class="col-md-4"><label class="form-label small" for="catBuscar">Buscar</label><input id="catBuscar" class="form-control" placeholder="Título, descripción o material" /></div>
+<div class="col-md-4"><label class="form-label small" for="catCategoria">Categoría</label><select id="catCategoria" class="form-select"><option value="">Todas las categorías</option></select></div>
+<div class="col-md-4"><label class="form-label small" for="catMaterial">Material</label><select id="catMaterial" class="form-select"><option value="">Todos los materiales</option></select></div>
+<div class="col-md-4"><label class="form-label small" for="catProvincia">Provincia</label><select id="catProvincia" class="form-select"><option value="">Todas las provincias</option></select></div>
+<div class="col-md-4"><label class="form-label small" for="catCanton">Cantón</label><select id="catCanton" class="form-select" disabled><option value="">Todos los cantones</option></select></div>
+<div class="col-md-3"><label class="form-label small" for="catOperacion">Tipo de operación</label><select id="catOperacion" class="form-select"><option value="">Todas las operaciones</option><option value="Donacion">Donación</option><option value="Intercambio">Intercambio</option><option value="Venta">Venta</option></select></div>
+<div class="col-md-1 align-self-end"><button class="btn btn-outline-success w-100">Buscar</button></div>
+</div></form>
 <div id="catError" class="alert alert-danger d-none"></div><div id="catItems" class="row g-4" aria-live="polite"></div><div class="d-flex justify-content-center align-items-center gap-3 my-4"><button id="catPrev" class="btn btn-outline-success">Anterior</button><span id="catPage"></span><button id="catNext" class="btn btn-outline-success">Siguiente</button></div></section>
 @section Scripts {<script>
 (()=>{let page=1,total=0;const items=document.getElementById('catItems');const esc=EcoApi.esc;
-async function load(){try{const q=new URLSearchParams({pagina:page,tamano:12});let b=document.getElementById('catBuscar').value.trim(),c=document.getElementById('catCategoria').value,o=document.getElementById('catOperacion').value;if(b)q.set('buscar',b);if(c)q.set('categoria',c);if(o)q.set('operacion',o);let r=await EcoApi.request('intercambios/publicaciones?'+q);total=r.total;
+async function load(){try{const q=new URLSearchParams({pagina:page,tamano:12});let b=document.getElementById('catBuscar').value.trim(),c=document.getElementById('catCategoria').value,o=document.getElementById('catOperacion').value;
+const mat=document.getElementById('catMaterial').value,prov=document.getElementById('catProvincia'),cant=document.getElementById('catCanton');
+if(b)q.set('buscar',b);if(c)q.set('categoria',c);if(o)q.set('operacion',o);
+if(mat)q.set('material',mat);if(prov.value)q.set('provincia',prov.selectedOptions[0].textContent);
+if(cant.value)q.set('canton',cant.selectedOptions[0].textContent);let r=await EcoApi.request('intercambios/publicaciones?'+q);total=r.total;
 items.innerHTML=r.elementos.map(p=>`<div class="col-md-6 col-xl-4"><article class="card h-100 border-0 shadow-sm"><div class="image-place">${p.imagenPrincipal?`<img class="w-100 h-100 object-fit-cover" alt="Imagen de material" src="${esc(p.imagenPrincipal)}" />`:'Sin imagen'}</div><div class="card-body"><span class="badge text-bg-success">${esc(p.tipoOperacion)}</span><h2 class="h5 mt-2">${esc(p.titulo)}</h2><p class="text-muted">${esc(p.material)} · ${esc(p.cantidad)} ${esc(p.unidad)}</p><p class="small">${esc(p.provincia)} · ${esc(p.canton)}</p><a href="/Publicaciones/Detalle/${p.idPublicacion}" class="btn btn-outline-success">Ver detalle</a></div></article></div>`).join('') || '<div class="col-12 text-center py-5">No encontramos publicaciones disponibles.</div>';
 document.getElementById('catPage').textContent=`Página ${page} · ${total} resultados`;document.getElementById('catPrev').disabled=page<=1;document.getElementById('catNext').disabled=page*12>=total;
 }catch(e){EcoApi.alert(document.getElementById('catError'),e.message);}}
 document.getElementById('catalogForm').addEventListener('submit',e=>{e.preventDefault();page=1;load();});document.getElementById('catPrev').onclick=()=>{if(page>1){page--;load();}};document.getElementById('catNext').onclick=()=>{if(page*12<total){page++;load();}};
-(async()=>{document.getElementById('catBuscar').value=new URLSearchParams(location.search).get('buscar')||'';try{const cs=await EcoApi.request('catalogos/categorias');const select=document.getElementById('catCategoria');cs.filter(c=>c.activa).forEach(c=>select.add(new Option(c.nombre,c.idCategoria)));}catch(e){EcoApi.alert(document.getElementById('catError'),e.message);}load();})();})();
+(async()=>{
+const query=new URLSearchParams(location.search);document.getElementById('catBuscar').value=query.get('buscar')||'';
+const categoria=document.getElementById('catCategoria'),material=document.getElementById('catMaterial');
+const provincia=document.getElementById('catProvincia'),canton=document.getElementById('catCanton');
+const message=document.getElementById('catError');
+let materiales=[];
+try{
+ const [categorias,lista]=await Promise.all([EcoApi.request('catalogos/categorias'),EcoApi.request('catalogos/materiales')]);
+ categorias.filter(c=>c.activa).forEach(c=>categoria.add(new Option(c.nombre,c.idCategoria)));
+ materiales=lista.filter(m=>m.activo);
+ const updateMateriales=()=>{const old=material.value;material.replaceChildren(new Option('Todos los materiales',''));materiales.filter(m=>!categoria.value||Number(m.idCategoria)===Number(categoria.value)).forEach(m=>material.add(new Option(m.nombre,m.idMaterial)));if([...material.options].some(o=>o.value===old))material.value=old;};
+ categoria.addEventListener('change',updateMateriales);updateMateriales();
+ try{const r=await fetch('/api/ubicaciones/provincias');if(!r.ok)throw Error('No se pudieron cargar las provincias');
+ const provincias=await r.json();Object.entries(provincias).forEach(([code,name])=>{provincia.add(new Option(name,code));});}
+ catch(error){EcoApi.alert(message,'No se pudieron cargar las ubicaciones. Podés buscar por los demás filtros.');}
+ async function updateCantones(){canton.replaceChildren(new Option('Todos los cantones',''));canton.disabled=!provincia.value;if(!provincia.value)return;
+ try{const r=await fetch('/api/ubicaciones/cantones/'+encodeURIComponent(provincia.value));if(!r.ok)throw Error('No se pudieron cargar cantones');const data=await r.json();Object.entries(data).forEach(([code,name])=>canton.add(new Option(name,code)));}
+ catch(e){canton.disabled=true;EcoApi.alert(message,e.message);}}
+ provincia.addEventListener('change',updateCantones);
+}catch(e){EcoApi.alert(message,'Algunos filtros no se pudieron cargar: '+e.message);}
+load();})();})();
 </script>}
