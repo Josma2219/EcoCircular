@@ -36,8 +36,8 @@ window.EcoApi = (() => {
       const usefulTitle = title && !/^(one or more validation errors occurred\.|bad request|an error occurred while processing your request\.)$/i.test(title)
         ? title : '';
       let message = clean(result?.mensaje) || clean(result?.message) || details || clean(result?.detail) || usefulTitle;
-      if (res.status === 401) message = 'Tu sesión terminó. Iniciá sesión para continuar.';
-      else if (res.status === 403) message = 'No tenés permisos para realizar esta acción.';
+      if (res.status === 401 && !message) message = 'Correo o contraseña incorrectos. Revisá tus datos e intentá de nuevo.';
+      else if (res.status === 403 && !message) message = 'No tenés permisos para realizar esta acción.';
       else if (!message) {
         switch (res.status) {
           case 400: message = 'Revisá los datos del formulario. Completá los campos obligatorios y verificá los valores.'; break;

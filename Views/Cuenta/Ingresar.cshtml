@@ -26,9 +26,9 @@
                     </div>
 
                     <div class="mb-3">
-                        <div class="d-flex justify-content-between align-items-baseline">
+                        <div class="d-flex flex-column gap-1">
                             <label class="form-label" for="loginPass">Contraseña</label>
-                            <span class="small text-muted">Contactá al administrador si necesitás recuperar el acceso.</span>
+                            
                         </div>
                         <div class="input-icon">
                             <i class="bi bi-lock"></i>
@@ -39,6 +39,7 @@
 
 
 
+                    <p class="small text-muted mb-3">¿No recordás tu contraseña? Contactá al administrador para recuperar el acceso.</p>
                     <div class="alert alert-danger py-2 small d-none" id="loginError" role="alert">Escribí tu correo y tu contraseña para ingresar.</div>
 
                     <button type="submit" class="btn btn-eco btn-lg w-100">Ingresar</button>
@@ -56,7 +57,11 @@
 (() => {
  const form=document.getElementById('loginForm'), error=document.getElementById('loginError');
  form.addEventListener('submit',async e=>{
-  e.preventDefault(); if(!form.reportValidity()) return;
+  e.preventDefault();
+  const correo=document.getElementById('loginEmail'), clave=document.getElementById('loginPass');
+  if(!correo.value.trim())return EcoApi.alert(error,'Ingresá tu correo electrónico.');
+  if(!correo.validity.valid)return EcoApi.alert(error,'Ingresá un correo electrónico válido (por ejemplo: usuario@correo.com).');
+  if(!clave.value)return EcoApi.alert(error,'Ingresá tu contraseña.');
   const button=form.querySelector('[type=submit]');button.disabled=true;
   try{
    const result=await EcoApi.request('seguridad/ingresar','POST',{correo:document.getElementById('loginEmail').value.trim(),contrasena:document.getElementById('loginPass').value});

@@ -1,5 +1,22 @@
 @{ ViewData["Title"]="Mis publicaciones"; }
 <section class="container py-5"><div class="d-flex justify-content-end align-items-center mb-4"><a class="btn btn-success" href="/Publicaciones/Crear">Publicar material</a></div><div id="pubError" class="alert d-none"></div><div class="table-responsive"><table class="table table-hover"><thead><tr><th>Título</th><th>Material</th><th>Cantidad</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="pubRows"></tbody></table></div></section>
 @section Scripts {<script>
-(async()=>{const msg=document.getElementById('pubError'),rows=document.getElementById('pubRows');try{const pubs=await EcoApi.request('intercambios/mis-publicaciones');for(const x of pubs){const tr=document.createElement('tr');[x.titulo,x.material,x.cantidad+' '+x.unidad,x.estado].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});const td=document.createElement('td');const a=document.createElement('a');a.href='/Publicaciones/Detalle/'+x.idPublicacion;a.className='btn btn-sm btn-outline-secondary me-2';a.textContent='Ver';td.append(a);if(x.estado==='Disponible'){const edit=document.createElement('a');edit.href='/Publicaciones/Editar/'+x.idPublicacion;edit.className='btn btn-sm btn-outline-success me-2';edit.textContent='Editar';td.append(edit);const cancel=document.createElement('button');cancel.className='btn btn-sm btn-outline-danger';cancel.textContent='Cancelar';cancel.onclick=async()=>{if(!await EcoConfirm({title:'Cancelar publicación',message:'¿Querés cancelar esta publicación? Dejará de aparecer como disponible.',confirmText:'Cancelar publicación',danger:true}))return;try{await EcoApi.request(`intercambios/publicaciones/${x.idPublicacion}/cancelar`,'PATCH');location.reload();}catch(e){EcoApi.alert(msg,e.message);}};td.append(cancel);}tr.append(td);rows.append(tr);}if(!pubs.length)rows.innerHTML='<tr><td colspan="5">Aún no tenés publicaciones.</td></tr>';}catch(e){EcoApi.alert(msg,e.message);}})();
+(async()=>{const msg=document.getElementById('pubError'),rows=document.getElementById('pubRows');try{const pubs=await EcoApi.request('intercambios/mis-publicaciones');for(const x of pubs){const tr=document.createElement('tr');[x.titulo,x.material,x.cantidad+' '+x.unidad,x.estado].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});const td=document.createElement('td');const a=document.createElement('a');a.href='/Publicaciones/Detalle/'+x.idPublicacion;a.className='btn btn-sm btn-outline-secondary me-2';a.textContent='Ver';td.append(a);if(x.estado==='Disponible'){const edit=document.createElement('a');edit.href='/Publicaciones/Editar/'+x.idPublicacion;edit.className='btn btn-sm btn-outline-success me-2';edit.textContent='Editar';td.append(edit);const cancel=document.createElement('button');cancel.className='btn btn-sm btn-outline-danger';cancel.textContent='Cancelar';cancel.onclick=async()=>{
+  const aprobado=await window.EcoConfirm({
+    title:'Cancelar publicación',
+    message:`¿Querés cancelar «${x.titulo}»? Esta publicación dejará de estar disponible para recibir ofertas.`,
+    confirmText:'Sí, cancelar publicación',
+    cancelText:'Conservar publicación',
+    danger:true
+  });
+  if(!aprobado)return;
+  cancel.disabled=true;
+  try{
+    await EcoApi.request(`intercambios/publicaciones/${x.idPublicacion}/cancelar`,'PATCH');
+    location.reload();
+  }catch(e){
+    cancel.disabled=false;
+    EcoApi.alert(msg,e.message);
+  }
+};td.append(cancel);}tr.append(td);rows.append(tr);}if(!pubs.length)rows.innerHTML='<tr><td colspan="5">Aún no tenés publicaciones.</td></tr>';}catch(e){EcoApi.alert(msg,e.message);}})();
 </script>}

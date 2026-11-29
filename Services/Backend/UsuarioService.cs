@@ -59,6 +59,14 @@ public sealed class UsuarioService
         var validacion = _hasher.VerifyHashedPassword(cuenta, cuenta.HashContrasena, request.Contrasena);
         return validacion == PasswordVerificationResult.Failed ? null : cuenta;
     }
+    // Una cuenta desactivada se informa solo si la contraseña corresponde: evita enumerar correos.
+    public async Task<bool> CredencialesDeCuentaInactivaAsync(IngresoRequest request, CancellationToken ct = default)
+    {
+        var cuenta = await _db.QueryOneAsync(SELECT_CUENTA + " WHERE LOWER(u.Correo)=@correo", MapCuenta,
+            new[] { SqlStore.P("@correo", request.Correo.Trim().ToLowerInvariant()) }, ct);
+        return cuenta is not null && !cuenta.Activo &&
+            _hasher.VerifyHashedPassword(cuenta, cuenta.HashContrasena, request.Contrasena) != PasswordVerificationResult.Failed;
+    }
     public Task<CuentaInterna?> ObtenerCredencialAsync(int id, CancellationToken ct = default) =>
         _db.QueryOneAsync(SELECT_CUENTA + " WHERE u.IdUsuario=@id", MapCuenta,
             new[] { SqlStore.P("@id",id) }, ct)!;

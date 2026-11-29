@@ -18,25 +18,30 @@
 <ul id="pubImagenLista" class="list-group mt-2" aria-label="Imágenes seleccionadas"></ul></div>
 <div class="col-12"><div id="pubMsg" class="alert d-none"></div><button class="btn btn-success" id="pubEnviar">Publicar material</button></div></form></div></section>
 @section Scripts {<script>
-(async()=>{const form=document.getElementById('pubForm'),box=document.getElementById('pubMsg'),v=id=>{const e=document.getElementById('pub'+id);return ['Provincia','Canton','Distrito'].includes(id)?(e.selectedOptions[0]?.textContent||'').trim():e.value.trim()};const op=document.getElementById('pubOperacion');op.addEventListener('change',()=>document.getElementById('pubPrecio').disabled=op.value!=='Venta');
+(async()=>{const form=document.getElementById('pubForm'),box=document.getElementById('pubMsg'),v=id=>{const e=document.getElementById('pub'+id);return ['Provincia','Canton','Distrito'].includes(id)?(e.selectedOptions[0]?.textContent||'').trim():e.value.trim()};const op=document.getElementById('pubOperacion');const precio=document.getElementById('pubPrecio');
+function actualizarPrecio(){const esVenta=op.value==='Venta';precio.disabled=!esVenta;precio.required=esVenta;
+ if(!esVenta){precio.value='';precio.setCustomValidity('');}else if(precio.value===''){precio.setCustomValidity('Indicá un precio referencial para la venta.');}else precio.setCustomValidity('');}
+op.addEventListener('change',actualizarPrecio);precio.addEventListener('input',()=>precio.setCustomValidity(''));actualizarPrecio();
 try{const [m,u]=await Promise.all([EcoApi.request('catalogos/materiales'),EcoApi.request('catalogos/unidades')]);m.filter(x=>x.activo).forEach(x=>document.getElementById('pubMaterial').add(new Option(x.nombre,x.idMaterial)));u.forEach(x=>document.getElementById('pubUnidad').add(new Option(`${x.nombre} (${x.simbolo})`,x.idUnidad)));}catch(e){EcoApi.alert(box,e.message);}
 // Permitir quitar imágenes seleccionadas, incluso volver a cero sin recargar la página.
 const imagenInput=document.getElementById('pubImagenes');
 const imagenLista=document.getElementById('pubImagenLista');
 const quitarTodas=document.getElementById('pubQuitarTodas');
 const imagenResumen=document.getElementById('pubImagenResumen');
-let seleccion=[];let principal=null;
+let seleccion=[];let principal=null;let seleccionInvalida=false;
 function actualizarImagenes(){
   const transfer=new DataTransfer();
   seleccion.forEach(archivo=>transfer.items.add(archivo));
   imagenInput.files=transfer.files;
   imagenLista.replaceChildren();
-  quitarTodas.classList.toggle('d-none',seleccion.length===0);
+  quitarTodas.classList.toggle('d-none',seleccion.length===0&&!seleccionInvalida);
   imagenResumen.textContent=seleccion.length===0?'Sin imágenes seleccionadas':`${seleccion.length} imagen(es) seleccionada(s)`;
   if(!seleccion.includes(principal))principal=seleccion[0]||null;
   seleccion.forEach((archivo,i)=>{
     const fila=document.createElement('li');fila.className='list-group-item d-flex justify-content-between align-items-center gap-2';
-    const nombre=document.createElement('span');nombre.className='text-truncate';nombre.textContent=archivo.name;
+    const nombre=document.createElement('span');nombre.className='text-truncate flex-grow-1';nombre.textContent=archivo.name;
+    const thumb=document.createElement('img');thumb.alt='Vista previa de '+archivo.name;thumb.style.cssText='width:64px;height:48px;object-fit:contain;border-radius:6px';
+    const objectUrl=URL.createObjectURL(archivo);thumb.src=objectUrl;thumb.onload=()=>URL.revokeObjectURL(objectUrl);
     const quitar=document.createElement('button');quitar.type='button';quitar.className='btn btn-sm btn-outline-danger';
     quitar.textContent='Quitar';quitar.setAttribute('aria-label',`Quitar imagen ${archivo.name}`);
     quitar.addEventListener('click',()=>{seleccion.splice(i,1);actualizarImagenes();});
@@ -44,23 +49,38 @@ function actualizarImagenes(){
     const radio=document.createElement('input');radio.type='radio';radio.name='imagenPrincipal';radio.checked=archivo===principal;
     radio.addEventListener('change',()=>{principal=archivo;actualizarImagenes();});
     main.append(radio,document.createTextNode('Principal'));
-    fila.append(nombre,main,quitar);imagenLista.appendChild(fila);
+    fila.append(thumb,nombre,main,quitar);imagenLista.appendChild(fila);
   });
 }
 imagenInput.addEventListener('change',()=>{
   const nuevos=Array.from(imagenInput.files);
-  if(seleccion.length+nuevos.filter(a=>!seleccion.some(x=>x.name===a.name&&x.size===a.size&&x.lastModified===a.lastModified)).length>6){EcoApi.alert(box,'Solo podés adjuntar hasta seis imágenes.');actualizarImagenes();return;}
-  if(nuevos.some(a=>!['image/png','image/jpeg'].includes(a.type)||a.size>2097152||a.size===0)){EcoApi.alert(box,'Cada imagen debe ser JPG o PNG y pesar entre 1 byte y 2 MB.');actualizarImagenes();return;}
+  if(seleccion.length+nuevos.filter(a=>!seleccion.some(x=>x.name===a.name&&x.size===a.size&&x.lastModified===a.lastModified)).length>6){seleccionInvalida=true;EcoApi.alert(box,'Solo podés adjuntar hasta seis imágenes. Quitá las imágenes sobrantes antes de publicar.');actualizarImagenes();return;}
+  if(nuevos.some(a=>!['image/png','image/jpeg'].includes(a.type)||a.size>2097152||a.size===0)){seleccionInvalida=true;EcoApi.alert(box,'Cada imagen debe ser JPG o PNG y pesar entre 1 byte y 2 MB. Quitá la selección inválida antes de publicar.');actualizarImagenes();return;}
   for(const archivo of nuevos){
     const duplicado=seleccion.some(a=>a.name===archivo.name&&a.size===archivo.size&&a.lastModified===archivo.lastModified);
     if(!duplicado)seleccion.push(archivo);
   }
-  actualizarImagenes();
+  seleccionInvalida=false;actualizarImagenes();
 });
-quitarTodas.addEventListener('click',()=>{seleccion=[];actualizarImagenes();});
-form.addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('pubEnviar');btn.disabled=true;try{const data={titulo:v('Titulo'),idMaterial:+v('Material'),idUnidad:+v('Unidad'),descripcion:v('Descripcion'),cantidad:+v('Cantidad'),tipoOperacion:v('Operacion'),precioReferencial:op.value==='Venta'?+v('Precio'):null,provincia:v('Provincia'),canton:v('Canton'),distrito:v('Distrito'),direccionAproximada:v('Direccion'),estadoConservacion:v('Conservacion')};const p=await EcoApi.request('intercambios/publicaciones','POST',data);const id=p.id;let failures=[];const files=Array.from(document.getElementById('pubImagenes').files);let principalId=null;const indicePrincipal=seleccion.indexOf(principal);for(const [indice,file] of files.entries()){if(!['image/png','image/jpeg'].includes(file.type)||file.size>2097152){failures.push(file.name);continue;}const formData=new FormData();formData.append('archivo',file);try{const result=await EcoApi.request(`intercambios/publicaciones/${id}/imagenes`,'POST',formData);if(indice===indicePrincipal)principalId=result.id;}catch(err){failures.push(file.name);}}
+quitarTodas.addEventListener('click',()=>{seleccion=[];seleccionInvalida=false;actualizarImagenes();});
+form.addEventListener('submit',async e=>{e.preventDefault();
+  // Revalidar la selección antes de crear un registro; no permitir publicaciones con PDF o >6 archivos.
+  if(seleccionInvalida){EcoApi.alert(box,'Corregí primero la selección de imágenes o usá Quitar todas las imágenes.');return;}
+  const filesPrevios=Array.from(imagenInput.files);
+  if(filesPrevios.length>6){EcoApi.alert(box,'Podés adjuntar un máximo de seis imágenes por publicación.');return;}
+  if(filesPrevios.some(f=>!['image/png','image/jpeg'].includes(f.type)||f.size===0||f.size>2097152)){
+    EcoApi.alert(box,'No se creó la publicación: seleccioná únicamente imágenes JPG o PNG de hasta 2 MB.');return;
+  }
+  if(op.value==='Venta'&&(precio.value===''||!precio.checkValidity())){EcoApi.alert(box,'Para una venta, ingresá un precio válido.');precio.focus();return;}
+  if(op.value!=='Venta'&&precio.value!==''){precio.value='';}
+  const btn=document.getElementById('pubEnviar');btn.disabled=true;try{const data={titulo:v('Titulo'),idMaterial:+v('Material'),idUnidad:+v('Unidad'),descripcion:v('Descripcion'),cantidad:+v('Cantidad'),tipoOperacion:v('Operacion'),precioReferencial:op.value==='Venta'?+v('Precio'):null,provincia:v('Provincia'),canton:v('Canton'),distrito:v('Distrito'),direccionAproximada:v('Direccion'),estadoConservacion:v('Conservacion')};const p=await EcoApi.request('intercambios/publicaciones','POST',data);const id=p.id;let failures=[];const files=filesPrevios;let principalId=null;const indicePrincipal=seleccion.indexOf(principal);for(const [indice,file] of files.entries()){if(!['image/png','image/jpeg'].includes(file.type)||file.size>2097152){failures.push(file.name);continue;}const formData=new FormData();formData.append('archivo',file);try{const result=await EcoApi.request(`intercambios/publicaciones/${id}/imagenes`,'POST',formData);if(indice===indicePrincipal)principalId=result.id;}catch(err){failures.push(file.name);}}
 if(principalId!=null){try{await EcoApi.request(`intercambios/publicaciones/${id}/imagenes/${principalId}/principal`,'PATCH');}catch(err){failures.push('Selección de imagen principal');}}
-if(failures.length){EcoApi.alert(box,'Publicación creada, pero algunas imágenes no se cargaron: '+failures.join(', '));}else location.assign('/Publicaciones/Detalle/'+id);
+if(failures.length){
+  // No dejar una publicación incompleta como disponible en el catálogo.
+  try{await EcoApi.request(`intercambios/publicaciones/${id}/cancelar`,'PATCH');
+    EcoApi.alert(box,'No se completó la publicación: falló la carga de '+failures.join(', ')+'. La publicación quedó cancelada; intentá otra vez.');}
+  catch(cancelErr){EcoApi.alert(box,'La publicación se creó, pero falló la carga de imágenes: '+failures.join(', ')+'. Revisá Mis publicaciones y cancelala antes de reintentar.');}
+}else location.assign('/Publicaciones/Detalle/'+id);
 }catch(err){EcoApi.alert(box,err.message);}finally{btn.disabled=false;}});
 })();
 </script>}

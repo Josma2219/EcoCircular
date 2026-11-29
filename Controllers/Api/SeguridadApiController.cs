@@ -42,7 +42,12 @@ public sealed class SeguridadApiController : ControllerBase
     public async Task<IActionResult> Ingresar([FromBody] IngresoRequest r,CancellationToken ct)
     {
         var cuenta=await _usuarios.AutenticarAsync(r,ct);
-        if(cuenta is null) return Unauthorized(new {mensaje="Correo o contraseña incorrectos, o cuenta inactiva."});
+        if(cuenta is null)
+        {
+            if (await _usuarios.CredencialesDeCuentaInactivaAsync(r,ct))
+                return StatusCode(403,new {mensaje="Esta cuenta está desactivada. Contactá al administrador para recuperar el acceso."});
+            return Unauthorized(new {mensaje="Correo o contraseña incorrectos. Revisá tus datos e intentá nuevamente."});
+        }
         var identidad=new ClaimsIdentity(new[] {
             new Claim(ClaimTypes.NameIdentifier,cuenta.IdUsuario.ToString()),
             new Claim(ClaimTypes.Email,cuenta.Correo),
