@@ -1,4 +1,4 @@
-// Administración: interfaces reales, sin valores estáticos ni botones de prototipo.
+// Administración
 (async()=>{
  const root=document.querySelector('[data-eco-admin]');if(!root||!window.EcoApi)return;
  const mode=root.dataset.ecoAdmin,notice=document.getElementById('ecoAdminNotice');

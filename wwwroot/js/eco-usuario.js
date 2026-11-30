@@ -1,4 +1,4 @@
-// Panel del ciudadano: elimina KPI, gráficos y actividades ficticias.
+
 (async()=>{
   const root=document.querySelector('[data-eco-user-dashboard]');if(!root||!window.EcoApi)return;
   const $=id=>document.getElementById(id),num=n=>Number(n||0),fmt=n=>num(n).toLocaleString('es-CR',{maximumFractionDigits:2});

@@ -549,7 +549,7 @@ body.role-admin       { --sig-grad: linear-gradient(135deg, #14275A 0%, #24438A 
 .eco-chart-box { position: relative; height: 300px; }
 .card:has(> .eco-chart-box) { border: 0; border-radius: var(--r-xl); padding: 20px 22px !important; box-shadow: 0 16px 30px -26px rgba(20,39,90,.45); }
 
-/* Indicadores en lista con barra (reemplaza las 4 tarjetas) */
+/* Indicadores en lista con barra */
 .kpi-list { background: #fff; border-radius: var(--r-xl); padding: 6px 22px; box-shadow: 0 16px 30px -24px rgba(20,39,90,.45); display: flex; flex-direction: column; justify-content: center; }
 .kpi-row { display: grid; grid-template-columns: minmax(215px, 1.2fr) minmax(60px, 1.3fr) auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid #EEF1EC; }
 .kpi-row:last-child { border-bottom: 0; }

@@ -1,4 +1,3 @@
-// Módulos restantes: cada vista coloca data-eco-module en su contenedor.
 // Todas las operaciones de escritura usan EcoApi (cookie + antifalsificación).
 (() => {
 const root=document.querySelector('[data-eco-module]');if(!root||!window.EcoApi)return;
@@ -105,11 +104,11 @@ if(mode==='impacto'||mode==='reporte'||mode==='coop-reporte'||mode==='admin-resu
  renderCards({'Kg recuperados':general.totalKg,'Movimientos':general.totalMovimientos,'CO₂e estimado (kg)':estimaciones.co2eEstimadoKg??0,'Movimientos con factor':estimaciones.movimientosConFactor});
  table(categorias,[['categoria','Categoría'],['kilogramos','Kg recuperados'],['movimientos','Movimientos']]);
  const output=qs('[data-graph]');if(output&&window.Chart){if(root._chart)root._chart.destroy();
-   // Alto fijo: el gráfico mide lo mismo antes y después de filtrar (antes Chart.js recalculaba la proporción al recrearlo).
    if(!output.parentElement.classList.contains('eco-chart-box')){const box=el('div','eco-chart-box');output.removeAttribute('height');output.replaceWith(box);box.append(output);}
    const barColor=getComputedStyle(document.body).getPropertyValue('--role-chart').trim()||'#4E9A2B';
    root._chart=new Chart(output,{type:'bar',data:{labels:meses.map(x=>`${x.mes}/${x.anio}`),datasets:[{label:'Kg recuperados',data:meses.map(x=>x.kilogramos),backgroundColor:barColor,borderRadius:8,maxBarThickness:56}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#14275A',padding:10,cornerRadius:8,displayColors:false,callbacks:{label:c=>`${Number(c.parsed.y).toLocaleString('es-CR')} kg`}}},scales:{x:{grid:{display:false},border:{display:false}},y:{beginAtZero:true,grid:{color:'#EDF0F4'},border:{display:false},ticks:{maxTicksLimit:5}}}}});}
- // Botón Filtrar con ícono y menú "Exportar" (Imprimir y Descargar PDF) en lugar de dos botones sueltos.
+
+
  const filterBtn=qs('form button:not([type=button])');if(filterBtn&&!filterBtn.dataset.styled){filterBtn.dataset.styled='1';filterBtn.classList.remove('btn-success');filterBtn.classList.add('btn-eco');filterBtn.insertAdjacentHTML('afterbegin','<i class="bi bi-funnel me-1"></i>');filterBtn.parentElement.classList.add('d-flex','flex-wrap','gap-2','align-items-end');}
  const print=qs('[data-print]');if(print&&!qs('[data-export]')){
    const wrap=el('div','dropdown eco-export');wrap.dataset.export='1';

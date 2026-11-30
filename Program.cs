@@ -9,13 +9,12 @@ builder.Services.AddControllersWithViews();
 var cadena = builder.Configuration.GetConnectionString("EcoCircularConnection")
     ?? throw new InvalidOperationException("Falta EcoCircularConnection en appsettings.json.");
 
-// Database First: el contexto sigue siendo el que generaste desde SQL Server.
+// Database Firs
 builder.Services.AddDbContext<EcoCircularContext>(options => options.UseSqlServer(cadena));
 
 // Servicios, autenticación por cookie, autorización y validación antifalsificación.
 builder.Services.AddEcoCircularBackend();
 
-// Se conservan las sesiones que habíamos preparado previamente.
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
@@ -37,8 +36,8 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseSession();
-app.UseAuthentication(); // Debe ir antes de UseAuthorization.
+app.UseAuthentication();
 app.UseAuthorization();
-app.MapControllers(); // Activa controladores con rutas /api/...
+app.MapControllers(); 
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 app.Run();
